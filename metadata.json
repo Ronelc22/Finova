@@ -1,0 +1,6 @@
+{
+  "name": "Finova",
+  "description": "Aplicación inteligente de finanzas personales con control de cuentas, gastos, presupuestos, préstamos, suscripciones, metas de ahorro y asesor financiero.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

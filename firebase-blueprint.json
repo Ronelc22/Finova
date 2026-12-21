@@ -1,0 +1,254 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Per-user Finova preferences, currency, theme, language, and security metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "primaryCurrency": { "type": "string", "description": "ISO 4217 currency code (default DOP)." },
+        "language": { "type": "string", "enum": ["es", "en"] },
+        "themeMode": { "type": "string", "enum": ["DARK", "LIGHT", "SYSTEM"] },
+        "biometricsEnabled": { "type": "boolean" },
+        "hideBalances": { "type": "boolean" },
+        "notificationsEnabled": { "type": "boolean" },
+        "pinHash": { "type": "string" },
+        "pinSalt": { "type": "string" },
+        "visualStyle": { "type": "string", "enum": ["MINIMAL", "LIQUID_GLASS", "PREMIUM"] },
+        "accentColorHex": { "type": "string" },
+        "customAccentColors": { "type": "array" },
+        "glassIntensity": { "type": "number" },
+        "surfaceTransparency": { "type": "number" },
+        "blurRadiusDp": { "type": "number" },
+        "cardCornerRadiusDp": { "type": "number" },
+        "buttonStyle": { "type": "string", "enum": ["FILLED", "GRADIENT", "OUTLINED", "PILL"] },
+        "chartStyle": { "type": "string", "enum": ["GRADIENT", "SOLID", "MINIMAL"] },
+        "visualDensity": { "type": "string", "enum": ["COMPACT", "COMFORTABLE", "SPACIOUS"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "primaryCurrency", "language", "themeMode", "createdAt", "updatedAt"]
+    },
+    "FinancialAccount": {
+      "title": "Financial Account",
+      "description": "User bank, cash, credit card, debit, wallet, savings, or custom account.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["CASH", "BANK", "DEBIT", "CREDIT", "WALLET", "SAVINGS", "OTHER"] },
+        "initialBalance": { "type": "number" },
+        "currentBalance": { "type": "number" },
+        "currency": { "type": "string" },
+        "colorHex": { "type": "string" },
+        "iconName": { "type": "string" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "type", "initialBalance", "currentBalance", "currency", "colorHex", "iconName", "archived", "createdAt", "updatedAt"]
+    },
+    "FinancialTransaction": {
+      "title": "Financial Transaction",
+      "description": "Income, expense, or account-to-account transfer record.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["INCOME", "EXPENSE", "TRANSFER"] },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "dateMillis": { "type": "integer" },
+        "accountId": { "type": "string" },
+        "toAccountId": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "notes": { "type": "string" },
+        "tags": { "type": "array" },
+        "receiptUri": { "type": "string" },
+        "recurring": { "type": "boolean" },
+        "frequency": { "type": "string" },
+        "loanId": { "type": "string" },
+        "goalId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "amount", "currency", "dateMillis", "accountId", "category", "description", "recurring", "tags", "createdAt", "updatedAt"]
+    },
+    "BudgetItem": {
+      "title": "Monthly Budget",
+      "description": "General or category spending limit for a given YYYY-MM month.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string" },
+        "monthlyLimit": { "type": "number" },
+        "monthKey": { "type": "string" },
+        "currency": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "monthlyLimit", "monthKey", "currency", "createdAt", "updatedAt"]
+    },
+    "LoanItem": {
+      "title": "Loan or Debt",
+      "description": "Tracked loan or debt with amortization parameters and payoff state.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "lender": { "type": "string" },
+        "initialPrincipal": { "type": "number" },
+        "remainingBalance": { "type": "number" },
+        "annualInterestRate": { "type": "number" },
+        "monthlyPayment": { "type": "number" },
+        "startDateMillis": { "type": "integer" },
+        "dueDateMillis": { "type": "integer" },
+        "paymentFrequency": { "type": "string" },
+        "totalInstallments": { "type": "integer" },
+        "paidInstallments": { "type": "integer" },
+        "amortizationMethod": { "type": "string", "enum": ["FRENCH", "GERMAN"] },
+        "extraFees": { "type": "number" },
+        "interestPaid": { "type": "number" },
+        "totalPaid": { "type": "number" },
+        "nextPaymentDateMillis": { "type": "integer" },
+        "accountId": { "type": "string" },
+        "currency": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "PAID_OFF"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "lender", "initialPrincipal", "remainingBalance", "annualInterestRate", "monthlyPayment", "startDateMillis", "dueDateMillis", "paymentFrequency", "totalInstallments", "paidInstallments", "amortizationMethod", "extraFees", "interestPaid", "totalPaid", "nextPaymentDateMillis", "currency", "status", "createdAt", "updatedAt"]
+    },
+    "LoanPayment": {
+      "title": "Loan Payment Record",
+      "description": "Amortization payment history entry linked to a loan and transaction.",
+      "type": "object",
+      "properties": {
+        "loanId": { "type": "string" },
+        "accountId": { "type": "string" },
+        "amount": { "type": "number" },
+        "principalPortion": { "type": "number" },
+        "interestPortion": { "type": "number" },
+        "feesPortion": { "type": "number" },
+        "extraordinary": { "type": "boolean" },
+        "dateMillis": { "type": "integer" },
+        "notes": { "type": "string" },
+        "transactionId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["loanId", "accountId", "amount", "principalPortion", "interestPortion", "feesPortion", "extraordinary", "dateMillis", "createdAt"]
+    },
+    "RecurringPayment": {
+      "title": "Recurring Obligation",
+      "description": "Scheduled recurring bill or financial obligation.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "dueDateMillis": { "type": "integer" },
+        "frequency": { "type": "string", "enum": ["WEEKLY", "BIWEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"] },
+        "accountId": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "PAID", "OVERDUE"] },
+        "reminderDaysBefore": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "amount", "currency", "dueDateMillis", "frequency", "accountId", "status", "reminderDaysBefore", "createdAt", "updatedAt"]
+    },
+    "SubscriptionItem": {
+      "title": "Subscription",
+      "description": "Tracked recurring digital service or membership subscription.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "price": { "type": "number" },
+        "currency": { "type": "string" },
+        "frequency": { "type": "string", "enum": ["WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"] },
+        "nextBillingDateMillis": { "type": "integer" },
+        "accountId": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "PAUSED", "CANCELLED"] },
+        "reminderEnabled": { "type": "boolean" },
+        "reminderDaysBefore": { "type": "integer" },
+        "totalSpent": { "type": "number" },
+        "category": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "price", "currency", "frequency", "nextBillingDateMillis", "accountId", "status", "reminderEnabled", "reminderDaysBefore", "totalSpent", "category", "createdAt", "updatedAt"]
+    },
+    "SavingsGoal": {
+      "title": "Savings Goal",
+      "description": "User financial target with deadline and progress tracking.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "targetAmount": { "type": "number" },
+        "savedAmount": { "type": "number" },
+        "currency": { "type": "string" },
+        "deadlineDateMillis": { "type": "integer" },
+        "monthlyContribution": { "type": "number" },
+        "accountId": { "type": "string" },
+        "iconName": { "type": "string" },
+        "colorHex": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "targetAmount", "savedAmount", "currency", "deadlineDateMillis", "monthlyContribution", "iconName", "colorHex", "createdAt", "updatedAt"]
+    },
+    "CustomCategory": {
+      "title": "Custom Category",
+      "description": "User-defined income or expense category.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["INCOME", "EXPENSE"] },
+        "iconName": { "type": "string" },
+        "colorHex": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "type", "iconName", "colorHex", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and Finova settings."
+    },
+    "/users/{userId}/accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/FinancialAccount" },
+      "description": "User financial accounts."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/FinancialTransaction" },
+      "description": "User financial transactions."
+    },
+    "/users/{userId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/BudgetItem" },
+      "description": "Monthly budgets."
+    },
+    "/users/{userId}/loans/{loanId}": {
+      "schema": { "$ref": "#/entities/LoanItem" },
+      "description": "Loans and debts."
+    },
+    "/users/{userId}/loanPayments/{paymentId}": {
+      "schema": { "$ref": "#/entities/LoanPayment" },
+      "description": "Amortization payment records."
+    },
+    "/users/{userId}/recurringPayments/{recurringId}": {
+      "schema": { "$ref": "#/entities/RecurringPayment" },
+      "description": "Recurring obligations."
+    },
+    "/users/{userId}/subscriptions/{subscriptionId}": {
+      "schema": { "$ref": "#/entities/SubscriptionItem" },
+      "description": "Recurring subscriptions."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/SavingsGoal" },
+      "description": "Savings goals."
+    },
+    "/users/{userId}/customCategories/{categoryId}": {
+      "schema": { "$ref": "#/entities/CustomCategory" },
+      "description": "Custom income and expense categories."
+    }
+  }
+}
