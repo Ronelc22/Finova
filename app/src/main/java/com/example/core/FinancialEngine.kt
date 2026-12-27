@@ -114,6 +114,7 @@ object DateUtils {
     fun advanceDate(millis: Long, frequency: RecurrenceFrequency): Long {
         val cal = Calendar.getInstance().apply { timeInMillis = millis }
         when (frequency) {
+            RecurrenceFrequency.DAILY -> cal.add(Calendar.DAY_OF_YEAR, 1)
             RecurrenceFrequency.WEEKLY -> cal.add(Calendar.DAY_OF_YEAR, 7)
             RecurrenceFrequency.BIWEEKLY -> cal.add(Calendar.DAY_OF_YEAR, 14)
             RecurrenceFrequency.MONTHLY -> cal.add(Calendar.MONTH, 1)
@@ -338,6 +339,7 @@ object FinancialEngine {
         if (sub.subStatus() != SubscriptionStatus.ACTIVE) return 0.0
         val converted = CurrencyHelper.convert(sub.price, sub.currency, targetCurrency)
         return when (sub.freq()) {
+            RecurrenceFrequency.DAILY -> converted * 30.0
             RecurrenceFrequency.WEEKLY -> converted * 52.0 / 12.0
             RecurrenceFrequency.BIWEEKLY -> converted * 26.0 / 12.0
             RecurrenceFrequency.MONTHLY -> converted

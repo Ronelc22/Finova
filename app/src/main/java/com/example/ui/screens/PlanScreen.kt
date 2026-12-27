@@ -53,6 +53,7 @@ fun PlanScreen(
     onSaveSubscription: (SubscriptionItem) -> Unit,
     onUpdateSubStatus: (String, SubscriptionStatus) -> Unit,
     onDeleteSubscription: (String) -> Unit,
+    hideTopTabs: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val s = LocalFinovaStrings.current
@@ -67,12 +68,14 @@ fun PlanScreen(
     )
 
     Column(modifier = modifier.fillMaxSize()) {
-        ScrollablePillTabs(
-            tabs = tabs,
-            selectedIndex = tab,
-            onSelect = { tab = it },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
+        if (!hideTopTabs) {
+            ScrollablePillTabs(
+                tabs = tabs,
+                selectedIndex = tab,
+                onSelect = { tab = it },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+        }
 
         when (tab) {
             0 -> BudgetsTab(data, selectedBudgetMonth, onChangeBudgetMonth, onSaveBudget, onDeleteBudget)
@@ -141,11 +144,13 @@ private fun BudgetsTab(
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                Button(onClick = { showAdd = true }, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(s.t("Nuevo presupuesto", "New budget"))
-                }
+                FinovaPrimaryButton(
+                    text = s.t("Nuevo presupuesto", "New budget"),
+                    icon = Icons.Rounded.Add,
+                    onClick = { showAdd = true },
+                    useInkStyle = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
 
@@ -215,7 +220,7 @@ private fun BudgetsTab(
                 }
             }
         }
-        item { Spacer(Modifier.height(80.dp)) }
+        item { Spacer(Modifier.height(104.dp)) }
     }
 
     if (showAdd) {
@@ -282,15 +287,41 @@ private fun LoansTab(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            FinovaCard(containerColor = colors.negativeContainer.copy(alpha = 0.55f)) {
-                Text(s.t("Deuda total pendiente", "Total remaining debt"), style = MaterialTheme.typography.labelLarge)
-                Spacer(Modifier.height(4.dp))
-                MoneyText(CurrencyHelper.format(totalDebt, cur, masked), color = colors.negative, fontSize = 26.sp)
-                Spacer(Modifier.height(10.dp))
-                Button(onClick = { showAdd = true }, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(s.t("Registrar préstamo", "Add loan"))
+            FinovaHeroSurface(
+                baseColor = com.example.ui.theme.FinovaDesign.current.heroSecondarySurface,
+                highlightColor = colors.warmOrange,
+                cornerRadius = 28.dp,
+                contentPadding = PaddingValues(20.dp)
+            ) {
+                Text(
+                    s.t("Deuda total pendiente", "Total remaining debt"),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White.copy(alpha = 0.85f)
+                )
+                Spacer(Modifier.height(8.dp))
+                FinovaValuePill(
+                    text = CurrencyHelper.format(totalDebt, cur, masked),
+                    textColor = colors.negative,
+                    fontSize = 22.sp,
+                    horizontalPadding = 18.dp,
+                    verticalPadding = 9.dp
+                )
+                Spacer(Modifier.height(14.dp))
+                Surface(
+                    onClick = { showAdd = true },
+                    color = com.example.ui.theme.FinovaWhite,
+                    shape = RoundedCornerShape(50.dp),
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, tint = com.example.ui.theme.FinovaInk, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(s.t("Registrar préstamo", "Add loan"), color = com.example.ui.theme.FinovaInk, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -345,12 +376,12 @@ private fun LoansTab(
                     Spacer(Modifier.height(8.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (loan.loanStatus() == LoanStatus.ACTIVE) {
-                            Button(
+                            FinovaPrimaryButton(
+                                text = s.t("Pagar / Abonar", "Pay / Extra"),
                                 onClick = { payTarget = loan },
-                                modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)
-                            ) {
-                                Text(s.t("Pagar / Abonar", "Pay / Extra"))
-                            }
+                                useInkStyle = true,
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                         OutlinedButton(
                             onClick = { historyTarget = loan },
@@ -365,7 +396,7 @@ private fun LoansTab(
                 }
             }
         }
-        item { Spacer(Modifier.height(80.dp)) }
+        item { Spacer(Modifier.height(104.dp)) }
     }
 
     if (showAdd) {
@@ -565,11 +596,13 @@ private fun GoalsTab(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Button(onClick = { showAdd = true }, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)) {
-                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(s.t("Nueva meta de ahorro", "New savings goal"))
-            }
+            FinovaPrimaryButton(
+                text = s.t("Nueva meta de ahorro", "New savings goal"),
+                icon = Icons.Rounded.Add,
+                onClick = { showAdd = true },
+                useInkStyle = true,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
         if (data.goals.isEmpty()) {
             item {
@@ -615,9 +648,12 @@ private fun GoalsTab(
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { contributeTarget = goal }, modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)) {
-                            Text(s.t("Aportar", "Contribute"))
-                        }
+                        FinovaPrimaryButton(
+                            text = s.t("Aportar", "Contribute"),
+                            onClick = { contributeTarget = goal },
+                            useInkStyle = true,
+                            modifier = Modifier.weight(1f)
+                        )
                         IconButton(onClick = { onDeleteGoal(goal.id) }) {
                             Icon(Icons.Rounded.DeleteOutline, contentDescription = "Eliminar", tint = FinovaColors.current.negative)
                         }
@@ -625,7 +661,7 @@ private fun GoalsTab(
                 }
             }
         }
-        item { Spacer(Modifier.height(80.dp)) }
+        item { Spacer(Modifier.height(104.dp)) }
     }
 
     if (showAdd) {
@@ -716,11 +752,13 @@ private fun RecurringTab(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Button(onClick = { showAdd = true }, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)) {
-                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(s.t("Agregar pago recurrente", "Add recurring bill"))
-            }
+            FinovaPrimaryButton(
+                text = s.t("Agregar pago recurrente", "Add recurring bill"),
+                icon = Icons.Rounded.Add,
+                onClick = { showAdd = true },
+                useInkStyle = true,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
         if (data.recurringPayments.isEmpty()) {
             item {
@@ -771,7 +809,7 @@ private fun RecurringTab(
                 }
             }
         }
-        item { Spacer(Modifier.height(80.dp)) }
+        item { Spacer(Modifier.height(104.dp)) }
     }
 
     if (showAdd) {
@@ -840,22 +878,44 @@ private fun SubscriptionsTab(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            FinovaCard(containerColor = colors.infoContainer.copy(alpha = 0.55f)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            FinovaHeroSurface(
+                baseColor = com.example.ui.theme.FinovaDesign.current.heroPrimarySurface,
+                highlightColor = com.example.ui.theme.FinovaEmeraldBrand,
+                cornerRadius = 28.dp,
+                contentPadding = PaddingValues(20.dp)
+            ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column {
-                        Text(s.t("Eq. mensual", "Monthly eq."), style = MaterialTheme.typography.labelSmall)
-                        MoneyText(CurrencyHelper.format(monthlyEq, cur, masked), color = colors.info, fontSize = 20.sp)
+                        Text(s.t("Eq. mensual", "Monthly eq."), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.78f))
+                        Spacer(Modifier.height(4.dp))
+                        FinovaValuePill(
+                            text = CurrencyHelper.format(monthlyEq, cur, masked),
+                            textColor = com.example.ui.theme.FinovaForest,
+                            fontSize = 18.sp
+                        )
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(s.t("Proyección anual", "Annual projection"), style = MaterialTheme.typography.labelSmall)
-                        MoneyText(CurrencyHelper.format(annualProj, cur, masked), fontSize = 18.sp)
+                        Text(s.t("Proyección anual", "Annual projection"), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.78f))
+                        Spacer(Modifier.height(4.dp))
+                        MoneyText(CurrencyHelper.format(annualProj, cur, masked), fontSize = 16.sp, color = Color.White)
                     }
                 }
-                Spacer(Modifier.height(10.dp))
-                Button(onClick = { showAdd = true }, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(s.t("Nueva suscripción", "New subscription"))
+                Spacer(Modifier.height(14.dp))
+                Surface(
+                    onClick = { showAdd = true },
+                    color = com.example.ui.theme.FinovaWhite,
+                    shape = RoundedCornerShape(50.dp),
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, tint = com.example.ui.theme.FinovaInk, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(s.t("Nueva suscripción", "New subscription"), color = com.example.ui.theme.FinovaInk, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -896,7 +956,7 @@ private fun SubscriptionsTab(
                 }
             }
         }
-        item { Spacer(Modifier.height(80.dp)) }
+        item { Spacer(Modifier.height(104.dp)) }
     }
 
     if (showAdd) {
@@ -1050,6 +1110,6 @@ private fun CalendarTab(data: FinovaDataSnapshot) {
                 }
             }
         }
-        item { Spacer(Modifier.height(80.dp)) }
+        item { Spacer(Modifier.height(104.dp)) }
     }
 }

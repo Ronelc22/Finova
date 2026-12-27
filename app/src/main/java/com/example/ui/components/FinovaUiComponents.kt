@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,21 +23,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.FinovaColors
-import com.example.ui.theme.FinovaDesign
-import com.example.ui.theme.MoneyTextStyle
+import com.example.ui.theme.*
 
-fun parseHexColor(hex: String, fallback: Color = Color(0xFF10B981)): Color = try {
+fun parseHexColor(hex: String, fallback: Color = Color(0xFF124B38)): Color = try {
     Color(android.graphics.Color.parseColor(hex))
 } catch (_: Exception) {
     fallback
@@ -86,10 +88,13 @@ fun FinovaCard(
     val shape = design.cardShape
     val resolvedBg = containerColor ?: design.cardSurfaceColor
     val resolvedPadding = contentPadding ?: design.cardPadding
-    val borderStroke = BorderStroke(
-        width = if (design.isGlass) 1.dp else 1.dp,
-        brush = design.cardBorderBrush
-    )
+    val borderStroke = if (design.isGlass) {
+        BorderStroke(1.dp, design.cardBorderBrush)
+    } else if (design.isMinimal) {
+        BorderStroke(1.dp, FinovaColors.current.cardBorder)
+    } else {
+        BorderStroke(1.dp, design.cardBorderBrush)
+    }
 
     val cardModifier = modifier
         .fillMaxWidth()
@@ -98,8 +103,8 @@ fun FinovaCard(
                 Modifier.shadow(
                     elevation = design.cardElevation,
                     shape = shape,
-                    ambientColor = design.accent.copy(alpha = if (design.isDark) 0.16f else 0.12f),
-                    spotColor = Color.Black.copy(alpha = if (design.isDark) 0.45f else 0.14f)
+                    ambientColor = Color.Black.copy(alpha = if (design.isDark) 0.30f else 0.06f),
+                    spotColor = Color.Black.copy(alpha = if (design.isDark) 0.38f else 0.09f)
                 )
             } else Modifier
         )
@@ -130,17 +135,211 @@ fun FinovaCard(
     }
 }
 
+/**
+ * Rich solid-color editorial hero container (Forest Green or Terracotta) with subtle radial depth.
+ */
+@Composable
+fun FinovaHeroSurface(
+    baseColor: Color,
+    highlightColor: Color,
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 30.dp,
+    contentPadding: PaddingValues = PaddingValues(20.dp),
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val shape = RoundedCornerShape(cornerRadius)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 10.dp,
+                shape = shape,
+                ambientColor = baseColor.copy(alpha = 0.25f),
+                spotColor = baseColor.copy(alpha = 0.35f)
+            )
+            .clip(shape)
+            .background(baseColor)
+    ) {
+        Canvas(modifier = Modifier.matchParentSize()) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(highlightColor.copy(alpha = 0.45f), Color.Transparent),
+                    center = Offset(size.width * 0.85f, size.height * 0.12f),
+                    radius = size.maxDimension * 0.72f
+                ),
+                center = Offset(size.width * 0.85f, size.height * 0.12f),
+                radius = size.maxDimension * 0.72f
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(highlightColor.copy(alpha = 0.22f), Color.Transparent),
+                    center = Offset(size.width * 0.10f, size.height * 0.90f),
+                    radius = size.maxDimension * 0.55f
+                ),
+                center = Offset(size.width * 0.10f, size.height * 0.90f),
+                radius = size.maxDimension * 0.55f
+            )
+        }
+        Column(modifier = Modifier.fillMaxWidth().padding(contentPadding), content = content)
+    }
+}
+
+/**
+ * Crisp white pill framing monetary amounts inside colored hero or bento cards.
+ */
+@Composable
+fun FinovaValuePill(
+    text: String,
+    textColor: Color = FinovaInk,
+    backgroundColor: Color = FinovaWhite,
+    fontSize: TextUnit = 15.sp,
+    horizontalPadding: Dp = 16.dp,
+    verticalPadding: Dp = 7.dp,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = backgroundColor,
+        shape = RoundedCornerShape(50.dp),
+        modifier = modifier
+    ) {
+        MoneyText(
+            text = text,
+            color = textColor,
+            fontSize = fontSize,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = horizontalPadding, vertical = verticalPadding)
+        )
+    }
+}
+
+/**
+ * Signature perforated coupon-style summary card inspired by Screen 3 of the reference video.
+ */
+@Composable
+fun FinovaTicketCard(
+    eyebrow: String,
+    subtitle: String,
+    amountText: String,
+    ctaLabel: String,
+    ctaIcon: ImageVector,
+    onCtaClick: () -> Unit,
+    baseColor: Color = FinovaDesign.current.heroPrimarySurface,
+    notchColor: Color = MaterialTheme.colorScheme.background,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(28.dp)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 8.dp,
+                shape = shape,
+                ambientColor = baseColor.copy(alpha = 0.25f),
+                spotColor = baseColor.copy(alpha = 0.30f)
+            )
+            .clip(shape)
+            .background(baseColor)
+    ) {
+        Canvas(modifier = Modifier.matchParentSize()) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.14f), Color.Transparent),
+                    center = Offset(size.width * 0.88f, size.height * 0.18f),
+                    radius = size.maxDimension * 0.52f
+                ),
+                center = Offset(size.width * 0.88f, size.height * 0.18f),
+                radius = size.maxDimension * 0.52f
+            )
+        }
+        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = eyebrow,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.72f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                MoneyText(
+                    text = amountText,
+                    color = Color.White,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            // Perforated dashed divider with side notches
+            Box(modifier = Modifier.fillMaxWidth().height(20.dp), contentAlignment = Alignment.Center) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.28f),
+                        start = Offset(20.dp.toPx(), size.height / 2f),
+                        end = Offset(size.width - 20.dp.toPx(), size.height / 2f),
+                        strokeWidth = 1.4.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
+                    )
+                    drawCircle(color = notchColor, radius = 10.dp.toPx(), center = Offset(0f, size.height / 2f))
+                    drawCircle(color = notchColor, radius = 10.dp.toPx(), center = Offset(size.width, size.height / 2f))
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Surface(
+                onClick = onCtaClick,
+                shape = RoundedCornerShape(50.dp),
+                color = FinovaWhite,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .defaultMinSize(minHeight = 48.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(ctaIcon, contentDescription = null, tint = FinovaInk, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = ctaLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = FinovaInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun FinovaPrimaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    icon: ImageVector? = null
+    icon: ImageVector? = null,
+    useInkStyle: Boolean = false
 ) {
     val design = FinovaDesign.current
     val style = design.config.buttonStyle
     val shape = design.buttonShape
+    val bgColor = if (useInkStyle && !design.isDark) FinovaInk else design.accent
+    val fgColor = if (useInkStyle && !design.isDark) FinovaWhite else design.onAccent
 
     when (style) {
         "OUTLINED" -> {
@@ -148,21 +347,21 @@ fun FinovaPrimaryButton(
                 onClick = onClick,
                 enabled = enabled,
                 shape = shape,
-                border = BorderStroke(1.5.dp, if (enabled) design.accent else MaterialTheme.colorScheme.outline),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = design.accent),
-                modifier = modifier.defaultMinSize(minHeight = 48.dp)
+                border = BorderStroke(1.5.dp, if (enabled) bgColor else MaterialTheme.colorScheme.outline),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = bgColor),
+                modifier = modifier.defaultMinSize(minHeight = 50.dp)
             ) {
                 if (icon != null) {
                     Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                 }
-                Text(text, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(text, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         "GRADIENT" -> {
-            val endColor = lerp(design.accent, if (design.isDark) Color(0xFF0EA5E9) else Color(0xFF0284C7), 0.35f)
+            val endColor = lerp(bgColor, FinovaWarmOrange, if (useInkStyle) 0.1f else 0.35f)
             val grad = Brush.horizontalGradient(
-                colors = if (enabled) listOf(design.accent, endColor)
+                colors = if (enabled) listOf(bgColor, endColor)
                 else listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surfaceVariant)
             )
             Surface(
@@ -170,7 +369,7 @@ fun FinovaPrimaryButton(
                 enabled = enabled,
                 shape = shape,
                 color = Color.Transparent,
-                modifier = modifier.defaultMinSize(minHeight = 48.dp)
+                modifier = modifier.defaultMinSize(minHeight = 50.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -180,12 +379,16 @@ fun FinovaPrimaryButton(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                         if (icon != null) {
-                            Icon(icon, contentDescription = null, tint = if (enabled) design.onAccent else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                            Icon(
+                                icon, contentDescription = null,
+                                tint = if (enabled) fgColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
                             Spacer(Modifier.width(8.dp))
                         }
                         Text(
                             text = text,
-                            color = if (enabled) design.onAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (enabled) fgColor else MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -201,21 +404,24 @@ fun FinovaPrimaryButton(
                 enabled = enabled,
                 shape = shape,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = design.accent,
-                    contentColor = design.onAccent
+                    containerColor = bgColor,
+                    contentColor = fgColor
                 ),
-                modifier = modifier.defaultMinSize(minHeight = 48.dp)
+                modifier = modifier.defaultMinSize(minHeight = 50.dp)
             ) {
                 if (icon != null) {
                     Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                 }
-                Text(text, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(text, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
 }
 
+/**
+ * Video-inspired floating compact rounded navigation bar with bold active stadium pill.
+ */
 @Composable
 fun FinovaBottomNavBar(
     navItems: List<Triple<Int, ImageVector, String>>,
@@ -227,137 +433,100 @@ fun FinovaBottomNavBar(
 ) {
     val design = FinovaDesign.current
     val insetsMod = if (includeSystemInsets) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier
+    val activePillColor = when {
+        design.isGlass -> design.accent
+        !design.isDark && design.config.accentColorHex.equals("#124B38", ignoreCase = true) -> FinovaInk
+        else -> design.accent
+    }
+    val activeFgColor = when {
+        activePillColor == FinovaInk -> FinovaWhite
+        else -> design.onAccent
+    }
+    val inactiveFgColor = if (design.isDark) Color(0xFF9EA9A2) else Color(0xFF6B6560)
 
-    if (design.isGlass) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(insetsMod)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        val barShape = RoundedCornerShape(34.dp)
         Box(
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxWidth()
-                .then(insetsMod)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            contentAlignment = Alignment.Center
+                .widthIn(max = 560.dp)
+                .shadow(
+                    elevation = if (design.isMinimal) 0.dp else 14.dp,
+                    shape = barShape,
+                    ambientColor = Color.Black.copy(alpha = if (design.isDark) 0.45f else 0.12f),
+                    spotColor = Color.Black.copy(alpha = if (design.isDark) 0.55f else 0.16f)
+                )
+                .clip(barShape)
+                .background(design.navSurfaceColor)
+                .then(if (design.isGlass) Modifier.background(design.glassHighlightBrush) else Modifier)
+                .border(
+                    BorderStroke(
+                        width = 1.dp,
+                        brush = if (design.isGlass) design.cardBorderBrush
+                        else Brush.linearGradient(
+                            listOf(
+                                if (design.isDark) DarkOutline else FinovaNeutral.copy(alpha = 0.85f),
+                                if (design.isDark) DarkOutline else FinovaNeutral.copy(alpha = 0.85f)
+                            )
+                        )
+                    ),
+                    barShape
+                )
+                .padding(horizontal = 6.dp, vertical = 6.dp)
         ) {
-            val pillShape = RoundedCornerShape(28.dp)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 560.dp)
-                    .shadow(
-                        elevation = 12.dp,
-                        shape = pillShape,
-                        ambientColor = design.accent.copy(alpha = 0.22f),
-                        spotColor = Color.Black.copy(alpha = if (design.isDark) 0.55f else 0.16f)
-                    )
-                    .clip(pillShape)
-                    .background(design.navSurfaceColor)
-                    .background(design.glassHighlightBrush)
-                    .border(BorderStroke(1.dp, design.cardBorderBrush), pillShape)
-                    .padding(horizontal = 6.dp, vertical = 6.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    navItems.forEach { (idx, icon, label) ->
-                        val selected = selectedIndex == idx
-                        val bg by animateColorAsState(
-                            targetValue = if (selected) design.accent.copy(alpha = if (design.isDark) 0.24f else 0.16f) else Color.Transparent,
-                            animationSpec = tween(220),
-                            label = "navBg"
-                        )
-                        val contentTint by animateColorAsState(
-                            targetValue = if (selected) design.accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                            animationSpec = tween(220),
-                            label = "navTint"
-                        )
-                        val padH by animateDpAsState(
-                            targetValue = if (selected) 12.dp else 6.dp,
-                            animationSpec = tween(220),
-                            label = "navPad"
-                        )
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .defaultMinSize(minHeight = 52.dp)
-                                .clip(RoundedCornerShape(22.dp))
-                                .background(bg)
-                                .clickable { onSelect(idx) }
-                                .then(if (useTestTags) Modifier.testTag("nav_tab_$idx") else Modifier)
-                                .padding(horizontal = padH, vertical = 6.dp),
-                            contentAlignment = Alignment.Center
+                navItems.forEach { (idx, icon, label) ->
+                    val selected = selectedIndex == idx
+                    val pillBg by animateColorAsState(
+                        targetValue = if (selected) activePillColor else Color.Transparent,
+                        animationSpec = tween(220),
+                        label = "navPillBg"
+                    )
+                    val tint by animateColorAsState(
+                        targetValue = if (selected) activeFgColor else inactiveFgColor,
+                        animationSpec = tween(220),
+                        label = "navTint"
+                    )
+                    val horizPad by animateDpAsState(
+                        targetValue = if (selected) 10.dp else 4.dp,
+                        animationSpec = tween(220),
+                        label = "navPad"
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(if (selected) 1.25f else 1f)
+                            .defaultMinSize(minHeight = 50.dp)
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(pillBg)
+                            .clickable { onSelect(idx) }
+                            .then(if (useTestTags) Modifier.testTag("nav_tab_$idx") else Modifier)
+                            .padding(horizontal = horizPad, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Icon(icon, contentDescription = label, tint = contentTint, modifier = Modifier.size(21.dp))
-                                Text(
-                                    text = label,
-                                    color = contentTint,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    fontSize = 10.sp
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    } else {
-        Surface(
-            modifier = modifier.fillMaxWidth(),
-            color = design.navSurfaceColor,
-            tonalElevation = if (design.isPremium) 4.dp else 0.dp,
-            shadowElevation = if (design.isPremium) 8.dp else 0.dp
-        ) {
-            Column(modifier = insetsMod) {
-                if (design.isMinimal) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    navItems.forEach { (idx, icon, label) ->
-                        val selected = selectedIndex == idx
-                        val tint = if (selected) design.accent else MaterialTheme.colorScheme.onSurfaceVariant
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .defaultMinSize(minHeight = 52.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable { onSelect(idx) }
-                                .then(if (useTestTags) Modifier.testTag("nav_tab_$idx") else Modifier)
-                                .padding(vertical = 4.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .background(
-                                            if (selected) design.accentContainer else Color.Transparent,
-                                            RoundedCornerShape(12.dp)
-                                        )
-                                        .padding(horizontal = 14.dp, vertical = 3.dp)
-                                ) {
-                                    Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(21.dp))
-                                }
-                                Text(
-                                    text = label,
-                                    color = tint,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    fontSize = 10.sp
-                                )
-                            }
+                            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
+                            Text(
+                                text = label,
+                                color = tint,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                fontSize = 9.5.sp
+                            )
                         }
                     }
                 }
@@ -398,8 +567,8 @@ fun SectionHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 0.8.sp),
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -409,8 +578,8 @@ fun SectionHeader(
             TextButton(onClick = onAction, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
                 Text(
                     text = actionLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = FinovaDesign.current.accent
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -430,19 +599,19 @@ fun EmptyFinovaState(
 ) {
     FinovaCard(modifier = modifier) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(56.dp)
+                    .size(58.dp)
                     .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(icon, contentDescription = null, tint = FinovaDesign.current.accent, modifier = Modifier.size(28.dp))
             }
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodySmall,
@@ -451,61 +620,18 @@ fun EmptyFinovaState(
             )
             if (primaryLabel != null && onPrimary != null) {
                 Spacer(Modifier.height(4.dp))
-                FinovaPrimaryButton(text = primaryLabel, onClick = onPrimary)
+                FinovaPrimaryButton(text = primaryLabel, onClick = onPrimary, useInkStyle = true)
             }
             if (secondaryLabel != null && onSecondary != null) {
                 OutlinedButton(
                     onClick = onSecondary,
-                    shape = FinovaDesign.current.buttonShape,
+                    shape = RoundedCornerShape(50.dp),
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
                     Text(secondaryLabel)
                 }
             }
         }
-    }
-}
-
-@Composable
-fun QuickActionButton(
-    icon: ImageVector,
-    label: String,
-    tint: Color,
-    container: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val design = FinovaDesign.current
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .background(container, RoundedCornerShape((design.config.cardCornerRadiusDp * 0.7f).dp))
-                .then(
-                    if (design.isGlass) Modifier.border(
-                        1.dp,
-                        tint.copy(alpha = 0.25f),
-                        RoundedCornerShape((design.config.cardCornerRadiusDp * 0.7f).dp)
-                    ) else Modifier
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
-        }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
 
@@ -525,30 +651,30 @@ fun ScrollablePillTabs(
     ) {
         tabs.forEachIndexed { idx, label ->
             val selected = idx == selectedIndex
-            FilterChip(
-                selected = selected,
+            val selBg = if (!design.isDark && design.isPremium) FinovaInk else design.accent
+            val selFg = if (selBg == FinovaInk) FinovaWhite else design.onAccent
+            Surface(
                 onClick = { onSelect(idx) },
-                label = {
-                    Text(
-                        label,
-                        maxLines = 1,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-                    )
-                },
-                shape = design.buttonShape,
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = design.accentContainer,
-                    selectedLabelColor = design.onAccentContainer
+                shape = RoundedCornerShape(50.dp),
+                color = if (selected) selBg else if (design.isDark) DarkSurfaceVariant else FinovaWhite,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = if (selected) selBg else FinovaColors.current.cardBorder
                 ),
-                border = if (design.isGlass && !selected) {
-                    FilterChipDefaults.filterChipBorder(
-                        enabled = true,
-                        selected = false,
-                        borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
-                    )
-                } else FilterChipDefaults.filterChipBorder(enabled = true, selected = selected),
                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-            )
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (selected) selFg else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 }
@@ -557,14 +683,14 @@ fun ScrollablePillTabs(
 fun StatusBadge(text: String, textColor: Color, containerColor: Color) {
     Box(
         modifier = Modifier
-            .background(containerColor, RoundedCornerShape(8.dp))
-            .padding(horizontal = 8.dp, vertical = 3.dp)
+            .background(containerColor, RoundedCornerShape(50.dp))
+            .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
             color = textColor,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.Bold
         )
     }
 }

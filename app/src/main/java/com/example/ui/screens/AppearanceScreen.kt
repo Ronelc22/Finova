@@ -468,27 +468,38 @@ private fun LiveAppearancePreview(draft: AppearanceConfig, isEn: Boolean) {
             )
         }
 
-        // Dashboard Mini Balance Card
-        FinovaCard {
+        // Editorial Mini Forest Green Hero + Terracotta Mini Bars
+        FinovaHeroSurface(
+            baseColor = design.heroPrimarySurface,
+            highlightColor = com.example.ui.theme.FinovaEmeraldBrand,
+            cornerRadius = 24.dp,
+            contentPadding = PaddingValues(16.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         if (isEn) "Total Net Worth" else "Balance total",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = Color.White.copy(alpha = 0.78f)
                     )
-                    MoneyText("RD$ 248,500", fontSize = 24.sp, color = MaterialTheme.colorScheme.onSurface)
+                    FinovaValuePill(
+                        text = "RD$ 248,500",
+                        textColor = design.heroPrimarySurface,
+                        fontSize = 18.sp,
+                        horizontalPadding = 14.dp,
+                        verticalPadding = 6.dp
+                    )
                 }
                 Switch(
                     checked = true,
                     onCheckedChange = {},
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = design.onAccent,
-                        checkedTrackColor = design.accent
+                        checkedThumbColor = design.heroPrimarySurface,
+                        checkedTrackColor = Color.White
                     )
                 )
             }
@@ -496,52 +507,81 @@ private fun LiveAppearancePreview(draft: AppearanceConfig, isEn: Boolean) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatusBadge(
                     text = "+ RD$ 62,400",
-                    textColor = semantic.positive,
-                    containerColor = semantic.positiveContainer
+                    textColor = com.example.ui.theme.FinovaForest,
+                    containerColor = com.example.ui.theme.FinovaSage
                 )
                 StatusBadge(
                     text = "- RD$ 28,900",
-                    textColor = semantic.negative,
-                    containerColor = semantic.negativeContainer
+                    textColor = com.example.ui.theme.FinovaTerracottaDeep,
+                    containerColor = com.example.ui.theme.FinovaTerracottaWash
                 )
             }
-            Spacer(Modifier.height(10.dp))
-            LinearProgressIndicator(
-                progress = { 0.68f },
-                color = design.accent,
-                trackColor = design.accentContainer.copy(alpha = 0.55f),
-                modifier = Modifier.fillMaxWidth().height(7.dp).clip(CircleShape)
-            )
-            Spacer(Modifier.height(12.dp))
-            TrendLineChart(
-                points = listOf("E" to 180.0, "F" to 198.0, "M" to 192.0, "A" to 224.0, "M" to 248.5),
-                lineColor = design.accent
-            )
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FinovaPrimaryButton(
                     text = if (isEn) "Add" else "Registrar",
                     onClick = {},
                     icon = Icons.Rounded.Add,
+                    useInkStyle = true,
                     modifier = Modifier.weight(1f)
                 )
-                OutlinedButton(
+                Surface(
                     onClick = {},
-                    shape = design.buttonShape,
-                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)
+                    shape = RoundedCornerShape(50.dp),
+                    color = Color.White,
+                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = 50.dp)
                 ) {
-                    Text(if (isEn) "Transfer" else "Transferir", maxLines = 1)
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            if (isEn) "Transfer" else "Transferir",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = com.example.ui.theme.FinovaInk,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }
 
-        // Bottom navigation live preview
+        // Mini Terracotta Performance Preview
+        FinovaHeroSurface(
+            baseColor = design.heroSecondarySurface,
+            highlightColor = semantic.warmOrange,
+            cornerRadius = 22.dp,
+            contentPadding = PaddingValues(14.dp)
+        ) {
+            Text(
+                if (isEn) "PERFORMANCE" else "RENDIMIENTO",
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
+                color = Color.White.copy(alpha = 0.85f)
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                listOf(0.45f, 0.7f, 0.55f, 1.0f, 0.65f, 0.8f).forEachIndexed { idx, h ->
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(h)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (idx == 3) Color.White else Color.White.copy(alpha = 0.25f))
+                    )
+                }
+            }
+        }
+
+        // 5-Tab Bottom Navigation Live Preview
         FinovaBottomNavBar(
             navItems = listOf(
-                Triple(0, Icons.Rounded.Dashboard, if (isEn) "Home" else "Inicio"),
+                Triple(0, Icons.Rounded.Home, if (isEn) "Home" else "Inicio"),
                 Triple(1, Icons.Rounded.ReceiptLong, if (isEn) "Moves" else "Movs"),
                 Triple(2, Icons.Rounded.AccountBalanceWallet, if (isEn) "Banks" else "Cuentas"),
-                Triple(3, Icons.Rounded.AutoAwesome, "IA")
+                Triple(3, Icons.Rounded.BarChart, if (isEn) "Stats" else "Stats"),
+                Triple(4, Icons.Rounded.Person, if (isEn) "Profile" else "Perfil")
             ),
             selectedIndex = 0,
             onSelect = {},

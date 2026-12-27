@@ -33,6 +33,7 @@ enum class TransactionType(val labelEs: String, val labelEn: String) {
 }
 
 enum class RecurrenceFrequency(val labelEs: String, val labelEn: String, val monthsEquivalent: Double) {
+    DAILY("Diaria", "Daily", 0.0329),
     WEEKLY("Semanal", "Weekly", 0.2301),
     BIWEEKLY("Quincenal", "Biweekly", 0.4603),
     MONTHLY("Mensual", "Monthly", 1.0),
@@ -111,21 +112,21 @@ data class UserProfile(
     val displayName: String = "",
     val primaryCurrency: String = "DOP",
     val language: String = "es",
-    val themeMode: String = "DARK",
+    val themeMode: String = "LIGHT",
     val biometricsEnabled: Boolean = false,
     val hideBalances: Boolean = false,
     val notificationsEnabled: Boolean = true,
     val pinHash: String? = null,
     val pinSalt: String? = null,
-    val visualStyle: String = "LIQUID_GLASS",
-    val accentColorHex: String = "#10B981",
+    val visualStyle: String = "PREMIUM",
+    val accentColorHex: String = "#124B38",
     val customAccentColors: List<String> = emptyList(),
-    val glassIntensity: Double = 0.72,
-    val surfaceTransparency: Double = 0.65,
+    val glassIntensity: Double = 0.68,
+    val surfaceTransparency: Double = 0.58,
     val blurRadiusDp: Double = 14.0,
-    val cardCornerRadiusDp: Double = 20.0,
-    val buttonStyle: String = "FILLED",
-    val chartStyle: String = "GRADIENT",
+    val cardCornerRadiusDp: Double = 24.0,
+    val buttonStyle: String = "PILL",
+    val chartStyle: String = "SOLID",
     val visualDensity: String = "COMFORTABLE",
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
@@ -168,6 +169,7 @@ data class FinancialTransaction(
     val frequency: String? = null,
     val loanId: String? = null,
     val goalId: String? = null,
+    val idempotencyKey: String? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {
@@ -250,6 +252,9 @@ data class RecurringPayment(
     val status: String = RecurringStatus.PENDING.name,
     val reminderDaysBefore: Long = 3L,
     val notes: String? = null,
+    val active: Boolean = true,
+    val startDateMillis: Long? = null,
+    val endDateMillis: Long? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {
@@ -307,6 +312,18 @@ data class CustomCategory(
     val type: String = TransactionType.EXPENSE.name,
     val iconName: String = "Category",
     val colorHex: String = "#3B82F6",
+    @ServerTimestamp val createdAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class AiMessageRecord(
+    @DocumentId val id: String = "",
+    val role: String = "user",
+    val text: String = "",
+    val toolsUsed: List<String> = emptyList(),
+    val contentKind: String = "INFO",
+    val createdAtMillis: Long = System.currentTimeMillis(),
     @ServerTimestamp val createdAt: Timestamp? = null
 )
 

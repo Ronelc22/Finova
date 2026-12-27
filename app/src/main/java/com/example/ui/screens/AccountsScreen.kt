@@ -3,7 +3,7 @@ package com.example.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.core.*
 import com.example.ui.components.*
-import com.example.ui.theme.FinovaColors
+import com.example.ui.theme.*
 
 @Composable
 fun AccountsScreen(
@@ -39,6 +39,8 @@ fun AccountsScreen(
     val s = LocalFinovaStrings.current
     val cur = data.profile.primaryCurrency.ifBlank { "DOP" }
     val masked = data.profile.hideBalances
+    val design = FinovaDesign.current
+    val colors = FinovaColors.current
     var showArchived by remember { mutableStateOf(false) }
     var detailAccount by remember { mutableStateOf<FinancialAccount?>(null) }
     var deleteCandidate by remember { mutableStateOf<FinancialAccount?>(null) }
@@ -52,31 +54,72 @@ fun AccountsScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 110.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            FinovaCard(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)) {
-                Text(s.t("Saldo consolidado", "Consolidated balance"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(4.dp))
-                MoneyText(CurrencyHelper.format(totalActive, cur, masked), fontSize = 26.sp)
-                Spacer(Modifier.height(12.dp))
+            Text(
+                s.navAccounts,
+                style = MaterialTheme.typography.displayMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+
+        // Hero Consolidated Balance Card
+        item {
+            FinovaHeroSurface(
+                baseColor = design.heroPrimarySurface,
+                highlightColor = FinovaEmeraldBrand,
+                cornerRadius = 30.dp,
+                contentPadding = PaddingValues(20.dp)
+            ) {
+                Text(
+                    s.t("SALDO CONSOLIDADO", "CONSOLIDATED BALANCE"),
+                    style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 1.2.sp),
+                    color = FinovaSage
+                )
+                Spacer(Modifier.height(10.dp))
+                FinovaValuePill(
+                    text = CurrencyHelper.format(totalActive, cur, masked),
+                    textColor = FinovaInk,
+                    backgroundColor = FinovaWhite,
+                    fontSize = 24.sp,
+                    horizontalPadding = 20.dp,
+                    verticalPadding = 10.dp
+                )
+                Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(
+                    Surface(
                         onClick = onCreateAccount,
+                        shape = RoundedCornerShape(50.dp),
+                        color = FinovaInk,
                         modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).testTag("add_account_button")
                     ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(s.t("Nueva cuenta", "New account"))
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(s.t("Nueva cuenta", "New account"), style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1)
+                        }
                     }
-                    OutlinedButton(
+                    Surface(
                         onClick = onTransfer,
+                        shape = RoundedCornerShape(50.dp),
+                        color = FinovaWhite,
                         modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).testTag("transfer_button")
                     ) {
-                        Icon(Icons.Rounded.SwapHoriz, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(s.quickTransfer)
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = FinovaInk, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(s.quickTransfer, style = MaterialTheme.typography.labelLarge, color = FinovaInk, maxLines = 1)
+                        }
                     }
                 }
             }
@@ -89,8 +132,8 @@ fun AccountsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    if (showArchived) s.t("Cuentas archivadas", "Archived accounts") else s.t("Mis cuentas (${list.size})", "My accounts (${list.size})"),
-                    style = MaterialTheme.typography.titleMedium
+                    (if (showArchived) s.t("Cuentas archivadas", "Archived accounts") else s.t("Mis cuentas (${list.size})", "My accounts (${list.size})")).uppercase(),
+                    style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 0.8.sp)
                 )
                 TextButton(onClick = { showArchived = !showArchived }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
                     Text(if (showArchived) s.t("Ver activas", "Show active") else s.t("Ver archivadas", "Show archived"))
@@ -109,8 +152,8 @@ fun AccountsScreen(
                 )
             }
         } else {
-            items(list, key = { it.id }) { acc ->
-                val accent = parseHexColor(acc.colorHex)
+            itemsIndexed(list, key = { _, it -> it.id }) { _, acc ->
+                val accent = parseHexColor(acc.colorHex, FinovaForest)
                 val txCount = data.transactions.count { it.accountId == acc.id || it.toAccountId == acc.id }
                 FinovaCard(onClick = { detailAccount = acc }) {
                     Row(
@@ -119,10 +162,10 @@ fun AccountsScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Box(
-                            modifier = Modifier.size(46.dp).background(accent.copy(alpha = 0.16f), RoundedCornerShape(14.dp)),
+                            modifier = Modifier.size(48.dp).background(accent, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(resolveAccountIcon(acc.iconName), contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
+                            Icon(resolveAccountIcon(acc.iconName), contentDescription = null, tint = Color.White, modifier = Modifier.size(23.dp))
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(acc.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -132,13 +175,16 @@ fun AccountsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        MoneyText(
-                            text = CurrencyHelper.format(acc.currentBalance, acc.currency, masked),
-                            color = if (acc.currentBalance < 0) FinovaColors.current.negative else MaterialTheme.colorScheme.onSurface,
-                            fontSize = 15.sp
+                        FinovaValuePill(
+                            text = CurrencyHelper.formatCompact(acc.currentBalance, acc.currency, masked),
+                            textColor = if (acc.currentBalance < 0) colors.negative else FinovaInk,
+                            backgroundColor = if (design.isDark) DarkSurfaceHigh else FinovaCream,
+                            fontSize = 14.sp,
+                            horizontalPadding = 12.dp,
+                            verticalPadding = 6.dp
                         )
                     }
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(6.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = { onEditAccount(acc) }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
                             Text(s.edit)
@@ -147,13 +193,12 @@ fun AccountsScreen(
                             Text(if (acc.archived) s.t("Restaurar", "Restore") else s.archive)
                         }
                         TextButton(onClick = { deleteCandidate = acc }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
-                            Text(s.delete, color = FinovaColors.current.negative)
+                            Text(s.delete, color = colors.negative)
                         }
                     }
                 }
             }
         }
-        item { Spacer(Modifier.height(80.dp)) }
     }
 
     detailAccount?.let { acc ->
@@ -178,7 +223,7 @@ fun AccountsScreen(
                                 Text(tx.description.take(20), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                                 MoneyText(
                                     CurrencyHelper.format(tx.amount, tx.currency, masked),
-                                    color = if (tx.transactionType() == TransactionType.INCOME) FinovaColors.current.positive else FinovaColors.current.negative,
+                                    color = if (tx.transactionType() == TransactionType.INCOME) colors.positive else colors.negative,
                                     fontSize = 12.sp
                                 )
                             }
@@ -197,7 +242,7 @@ fun AccountsScreen(
             text = { Text(s.t("¿Seguro que deseas eliminar ${acc.name}?", "Delete ${acc.name}?")) },
             confirmButton = {
                 TextButton(onClick = { onDeleteAccount(acc.id); deleteCandidate = null }) {
-                    Text(s.delete, color = FinovaColors.current.negative)
+                    Text(s.delete, color = colors.negative)
                 }
             },
             dismissButton = { TextButton(onClick = { deleteCandidate = null }) { Text(s.cancel) } }
@@ -218,11 +263,11 @@ fun AccountEditorSheet(
     var type by remember { mutableStateOf(editing?.accountType() ?: AccountType.BANK) }
     var currency by remember { mutableStateOf(editing?.currency ?: defaultCurrency) }
     var balanceText by remember { mutableStateOf(editing?.currentBalance?.toString() ?: "") }
-    var colorHex by remember { mutableStateOf(editing?.colorHex ?: "#10B981") }
+    var colorHex by remember { mutableStateOf(editing?.colorHex ?: "#124B38") }
     var iconName by remember { mutableStateOf(editing?.iconName ?: "AccountBalance") }
     var errorText by remember { mutableStateOf<String?>(null) }
 
-    val colorOptions = listOf("#10B981", "#3B82F6", "#F59E0B", "#EF4444", "#8B5CF6", "#06B6D4")
+    val colorOptions = listOf("#124B38", "#1B7552", "#AD4526", "#E77A38", "#171717", "#2B6CB0")
     val iconOptions = listOf("AccountBalance", "Savings", "Payments", "CreditCard", "Wallet", "Shield")
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -236,7 +281,7 @@ fun AccountEditorSheet(
         ) {
             Text(
                 if (editing == null) s.t("Nueva cuenta", "New account") else s.t("Editar cuenta", "Edit account"),
-                style = MaterialTheme.typography.headlineMedium
+                style = MaterialTheme.typography.headlineLarge
             )
 
             OutlinedTextField(
@@ -244,6 +289,7 @@ fun AccountEditorSheet(
                 onValueChange = { name = it },
                 label = { Text(s.t("Nombre de la cuenta", "Account name")) },
                 singleLine = true,
+                shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth().testTag("account_name_input")
             )
 
@@ -267,19 +313,20 @@ fun AccountEditorSheet(
                 label = { Text(s.t("Balance actual ($currency)", "Current balance ($currency)")) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
+                shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth().testTag("account_balance_input")
             )
 
             Text(s.t("Color", "Color"), style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 colorOptions.forEach { hex ->
                     val c = parseHexColor(hex)
                     Surface(
                         onClick = { colorHex = hex },
                         shape = CircleShape,
                         color = c,
-                        border = if (colorHex == hex) androidx.compose.foundation.BorderStroke(3.dp, Color.White) else null,
-                        modifier = Modifier.minimumInteractiveComponentSize().size(36.dp)
+                        border = if (colorHex == hex) androidx.compose.foundation.BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface) else null,
+                        modifier = Modifier.minimumInteractiveComponentSize().size(38.dp)
                     ) {}
                 }
             }
@@ -290,12 +337,12 @@ fun AccountEditorSheet(
                     val selected = iconName == ic
                     Surface(
                         onClick = { iconName = ic },
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = CircleShape,
+                        color = if (selected) FinovaInk else MaterialTheme.colorScheme.surfaceContainerHigh,
                         modifier = Modifier.size(48.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(resolveAccountIcon(ic), contentDescription = ic, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(resolveAccountIcon(ic), contentDescription = ic, tint = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -303,7 +350,9 @@ fun AccountEditorSheet(
 
             if (errorText != null) Text(errorText.orEmpty(), color = FinovaColors.current.negative)
 
-            Button(
+            FinovaPrimaryButton(
+                text = s.save,
+                useInkStyle = true,
                 onClick = {
                     val bal = balanceText.toDoubleOrNull() ?: 0.0
                     if (name.isBlank()) {
@@ -324,11 +373,8 @@ fun AccountEditorSheet(
                         onDismiss()
                     }
                 },
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth().height(50.dp).testTag("save_account_button")
-            ) {
-                Text(s.save)
-            }
+                modifier = Modifier.fillMaxWidth().testTag("save_account_button")
+            )
         }
     }
 }

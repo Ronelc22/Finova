@@ -100,6 +100,7 @@ service cloud.firestore {
         isOptionalString(data, 'frequency', 20) &&
         isOptionalString(data, 'loanId', 128) &&
         isOptionalString(data, 'goalId', 128) &&
+        isOptionalString(data, 'idempotencyKey', 128) &&
         isValidTimestamp(data.createdAt) &&
         isValidTimestamp(data.updatedAt);
     }
@@ -157,11 +158,14 @@ service cloud.firestore {
         data.amount is number && data.amount > 0 &&
         isValidCurrency(data.currency) &&
         data.dueDateMillis is int && data.dueDateMillis > 0 &&
-        data.frequency in ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY'] &&
+        data.frequency in ['DAILY', 'WEEKLY', 'BIWEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY'] &&
         isBoundedString(data.accountId, 1, 128) &&
         data.status in ['PENDING', 'PAID', 'OVERDUE'] &&
         data.reminderDaysBefore is int && data.reminderDaysBefore >= 0 && data.reminderDaysBefore <= 60 &&
         isOptionalString(data, 'notes', 500) &&
+        (!('active' in data) || data.active is bool) &&
+        (!('startDateMillis' in data) || (data.startDateMillis is int && data.startDateMillis > 0)) &&
+        (!('endDateMillis' in data) || (data.endDateMillis is int && data.endDateMillis > 0)) &&
         isValidTimestamp(data.createdAt) &&
         isValidTimestamp(data.updatedAt);
     }
@@ -246,13 +250,13 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
           isValidId(transactionId) &&
           incoming().keys().hasAll(['type', 'amount', 'currency', 'dateMillis', 'accountId', 'category', 'description', 'recurring', 'tags', 'createdAt', 'updatedAt']) &&
-          incoming().keys().hasOnly(['type', 'amount', 'currency', 'dateMillis', 'accountId', 'toAccountId', 'category', 'description', 'notes', 'tags', 'receiptUri', 'recurring', 'frequency', 'loanId', 'goalId', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['type', 'amount', 'currency', 'dateMillis', 'accountId', 'toAccountId', 'category', 'description', 'notes', 'tags', 'receiptUri', 'recurring', 'frequency', 'loanId', 'goalId', 'idempotencyKey', 'createdAt', 'updatedAt']) &&
           isValidTransaction(incoming());
         allow update: if isOwner(userId) &&
           isValidId(transactionId) &&
           isValidTransaction(incoming()) &&
           incoming().createdAt == existing().createdAt &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['type', 'amount', 'currency', 'dateMillis', 'accountId', 'toAccountId', 'category', 'description', 'notes', 'tags', 'receiptUri', 'recurring', 'frequency', 'loanId', 'goalId', 'updatedAt']);
+          incoming().diff(existing()).affectedKeys().hasOnly(['type', 'amount', 'currency', 'dateMillis', 'accountId', 'toAccountId', 'category', 'description', 'notes', 'tags', 'receiptUri', 'recurring', 'frequency', 'loanId', 'goalId', 'idempotencyKey', 'updatedAt']);
         allow delete: if isOwner(userId) && isValidId(transactionId);
       }
 
@@ -306,13 +310,13 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
           isValidId(recurringId) &&
           incoming().keys().hasAll(['name', 'category', 'amount', 'currency', 'dueDateMillis', 'frequency', 'accountId', 'status', 'reminderDaysBefore', 'createdAt', 'updatedAt']) &&
-          incoming().keys().hasOnly(['name', 'category', 'amount', 'currency', 'dueDateMillis', 'frequency', 'accountId', 'status', 'reminderDaysBefore', 'notes', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['name', 'category', 'amount', 'currency', 'dueDateMillis', 'frequency', 'accountId', 'status', 'reminderDaysBefore', 'notes', 'active', 'startDateMillis', 'endDateMillis', 'createdAt', 'updatedAt']) &&
           isValidRecurringPayment(incoming());
         allow update: if isOwner(userId) &&
           isValidId(recurringId) &&
           isValidRecurringPayment(incoming()) &&
           incoming().createdAt == existing().createdAt &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'amount', 'currency', 'dueDateMillis', 'frequency', 'accountId', 'status', 'reminderDaysBefore', 'notes', 'updatedAt']);
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'amount', 'currency', 'dueDateMillis', 'frequency', 'accountId', 'status', 'reminderDaysBefore', 'notes', 'active', 'startDateMillis', 'endDateMillis', 'updatedAt']);
         allow delete: if isOwner(userId) && isValidId(recurringId);
       }
 
@@ -358,6 +362,23 @@ service cloud.firestore {
           isValidCustomCategory(incoming());
         allow update: if false;
         allow delete: if isOwner(userId) && isValidId(categoryId);
+      }
+
+      match /aiMessages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(messageId) &&
+          incoming().keys().hasAll(['role', 'text', 'toolsUsed', 'contentKind', 'createdAtMillis', 'createdAt']) &&
+          incoming().keys().hasOnly(['role', 'text', 'toolsUsed', 'contentKind', 'createdAtMillis', 'createdAt']) &&
+          incoming().role in ['user', 'assistant'] &&
+          isBoundedString(incoming().text, 1, 8000) &&
+          incoming().toolsUsed is list && incoming().toolsUsed.size() <= 16 &&
+          incoming().contentKind in ['INFO', 'ESTIMATE', 'RECOMMENDATION', 'ERROR'] &&
+          incoming().createdAtMillis is int && incoming().createdAtMillis > 0 &&
+          isValidTimestamp(incoming().createdAt);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(messageId);
       }
     }
   }

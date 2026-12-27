@@ -13,16 +13,16 @@ enum class ThemeModeOption(val id: String, val labelEs: String, val labelEn: Str
 }
 
 enum class VisualStyleOption(val id: String, val labelEs: String, val labelEn: String, val descEs: String, val descEn: String) {
-    MINIMAL("MINIMAL", "Minimalista", "Minimalist", "Limpio y directo", "Clean & crisp"),
+    PREMIUM("PREMIUM", "Premium", "Premium", "Editorial cálido y sólido", "Warm editorial & solid"),
     LIQUID_GLASS("LIQUID_GLASS", "Liquid Glass", "Liquid Glass", "Cristal translúcido", "Frosted crystal"),
-    PREMIUM("PREMIUM", "Premium", "Premium", "Sólido con profundidad", "Solid depth & shadow")
+    MINIMAL("MINIMAL", "Minimalista", "Minimalist", "Limpio y directo", "Clean & crisp")
 }
 
 enum class ButtonStyleOption(val id: String, val labelEs: String, val labelEn: String) {
+    PILL("PILL", "Píldora", "Pill"),
     FILLED("FILLED", "Sólido", "Filled"),
     GRADIENT("GRADIENT", "Degradado", "Gradient"),
-    OUTLINED("OUTLINED", "Contorno", "Outlined"),
-    PILL("PILL", "Píldora", "Pill")
+    OUTLINED("OUTLINED", "Contorno", "Outlined")
 }
 
 enum class ChartStyleOption(val id: String, val labelEs: String, val labelEn: String) {
@@ -32,9 +32,9 @@ enum class ChartStyleOption(val id: String, val labelEs: String, val labelEn: St
 }
 
 enum class VisualDensityOption(val id: String, val labelEs: String, val labelEn: String, val scale: Float) {
-    COMPACT("COMPACT", "Compacta", "Compact", 0.78f),
+    COMPACT("COMPACT", "Compacta", "Compact", 0.80f),
     COMFORTABLE("COMFORTABLE", "Cómoda", "Comfortable", 1.0f),
-    SPACIOUS("SPACIOUS", "Amplia", "Spacious", 1.24f)
+    SPACIOUS("SPACIOUS", "Amplia", "Spacious", 1.22f)
 }
 
 @Immutable
@@ -45,23 +45,23 @@ data class AccentPreset(
 )
 
 object AppearancePresets {
-    const val DEFAULT_ACCENT_HEX = "#10B981"
+    const val DEFAULT_ACCENT_HEX = "#124B38"
 
     val accents = listOf(
-        AccentPreset("Esmeralda", "Emerald", "#10B981"),
-        AccentPreset("Azul eléctrico", "Electric Blue", "#2563EB"),
+        AccentPreset("Verde bosque", "Forest Green", "#124B38"),
+        AccentPreset("Esmeralda", "Emerald", "#1B7552"),
+        AccentPreset("Terracota", "Terracotta", "#AD4526"),
+        AccentPreset("Naranja cálido", "Warm Orange", "#E77A38"),
+        AccentPreset("Negro suave", "Soft Ink", "#171717"),
         AccentPreset("Azul océano", "Ocean Blue", "#0284C7"),
+        AccentPreset("Azul eléctrico", "Electric Blue", "#2563EB"),
         AccentPreset("Morado", "Purple", "#7C3AED"),
-        AccentPreset("Violeta", "Violet", "#A855F7"),
-        AccentPreset("Rojo", "Red", "#EF4444"),
-        AccentPreset("Naranja", "Orange", "#F97316"),
-        AccentPreset("Dorado", "Gold", "#EAB308"),
-        AccentPreset("Rosa", "Pink", "#EC4899"),
-        AccentPreset("Turquesa", "Turquoise", "#14B8A6"),
-        AccentPreset("Blanco", "White", "#F8FAFC")
+        AccentPreset("Dorado", "Gold", "#C89B2B"),
+        AccentPreset("Rosa", "Pink", "#D6457A"),
+        AccentPreset("Turquesa", "Turquoise", "#148F86")
     )
 
-    fun parseColor(hex: String, fallback: Color = Color(0xFF10B981)): Color = try {
+    fun parseColor(hex: String, fallback: Color = Color(0xFF124B38)): Color = try {
         val clean = if (hex.startsWith("#")) hex else "#$hex"
         Color(android.graphics.Color.parseColor(clean))
     } catch (_: Exception) {
@@ -78,7 +78,7 @@ object AppearancePresets {
 
     fun contrastOn(color: Color): Color {
         val lum = 0.299f * color.red + 0.587f * color.green + 0.114f * color.blue
-        return if (lum > 0.60f) Color(0xFF0B1115) else Color(0xFFFFFFFF)
+        return if (lum > 0.62f) Color(0xFF171717) else Color(0xFFFFFFFF)
     }
 
     fun toHsl(color: Color): FloatArray {
@@ -91,27 +91,29 @@ object AppearancePresets {
             ),
             out
         )
-        return out // [Hue 0..360, Sat 0..1, Val 0..1]
+        return out
     }
 
     fun fromHsv(hue: Float, sat: Float, value: Float): String {
-        val argb = android.graphics.Color.HSVToColor(floatArrayOf(hue.coerceIn(0f, 360f), sat.coerceIn(0f, 1f), value.coerceIn(0f, 1f)))
+        val argb = android.graphics.Color.HSVToColor(
+            floatArrayOf(hue.coerceIn(0f, 360f), sat.coerceIn(0f, 1f), value.coerceIn(0f, 1f))
+        )
         return String.format("#%06X", 0xFFFFFF and argb)
     }
 }
 
 @Immutable
 data class AppearanceConfig(
-    val themeMode: String = "DARK",
-    val visualStyle: String = "LIQUID_GLASS",
+    val themeMode: String = "LIGHT",
+    val visualStyle: String = "PREMIUM",
     val accentColorHex: String = AppearancePresets.DEFAULT_ACCENT_HEX,
     val customAccentColors: List<String> = emptyList(),
-    val glassIntensity: Float = 0.72f,
-    val surfaceTransparency: Float = 0.65f,
+    val glassIntensity: Float = 0.68f,
+    val surfaceTransparency: Float = 0.58f,
     val blurRadiusDp: Float = 14f,
-    val cardCornerRadiusDp: Float = 20f,
-    val buttonStyle: String = "FILLED",
-    val chartStyle: String = "GRADIENT",
+    val cardCornerRadiusDp: Float = 24f,
+    val buttonStyle: String = "PILL",
+    val chartStyle: String = "SOLID",
     val visualDensity: String = "COMFORTABLE"
 ) {
     fun toFirestoreMap(): Map<String, Any> = mapOf(
@@ -132,23 +134,23 @@ data class AppearanceConfig(
         val Default = AppearanceConfig()
 
         fun fromProfile(p: UserProfile): AppearanceConfig = AppearanceConfig(
-            themeMode = p.themeMode.ifBlank { "DARK" },
-            visualStyle = p.visualStyle.ifBlank { "LIQUID_GLASS" },
+            themeMode = p.themeMode.ifBlank { "LIGHT" },
+            visualStyle = p.visualStyle.ifBlank { "PREMIUM" },
             accentColorHex = AppearancePresets.normalizeHex(p.accentColorHex.ifBlank { AppearancePresets.DEFAULT_ACCENT_HEX }),
             customAccentColors = p.customAccentColors.filter { AppearancePresets.isValidHex(it) }.map { AppearancePresets.normalizeHex(it) }.distinct().take(8),
             glassIntensity = p.glassIntensity.toFloat().coerceIn(0f, 1f),
             surfaceTransparency = p.surfaceTransparency.toFloat().coerceIn(0f, 1f),
             blurRadiusDp = p.blurRadiusDp.toFloat().coerceIn(0f, 28f),
             cardCornerRadiusDp = p.cardCornerRadiusDp.toFloat().coerceIn(8f, 32f),
-            buttonStyle = p.buttonStyle.ifBlank { "FILLED" },
-            chartStyle = p.chartStyle.ifBlank { "GRADIENT" },
+            buttonStyle = p.buttonStyle.ifBlank { "PILL" },
+            chartStyle = p.chartStyle.ifBlank { "SOLID" },
             visualDensity = p.visualDensity.ifBlank { "COMFORTABLE" }
         )
     }
 }
 
 object AppearancePrefs {
-    private const val PREFS = "finova_appearance_prefs"
+    private const val PREFS = "finova_appearance_prefs_v2"
     private const val KEY_JSON = "config_json"
 
     fun save(context: Context, config: AppearanceConfig) {
@@ -180,16 +182,16 @@ object AppearancePrefs {
                 (0 until customArr.length()).mapNotNull { customArr.optString(it).takeIf { s -> AppearancePresets.isValidHex(s) } }
             } else emptyList()
             AppearanceConfig(
-                themeMode = j.optString("themeMode", "DARK"),
-                visualStyle = j.optString("visualStyle", "LIQUID_GLASS"),
+                themeMode = j.optString("themeMode", "LIGHT"),
+                visualStyle = j.optString("visualStyle", "PREMIUM"),
                 accentColorHex = AppearancePresets.normalizeHex(j.optString("accentColorHex", AppearancePresets.DEFAULT_ACCENT_HEX)),
                 customAccentColors = customList.take(8),
-                glassIntensity = j.optDouble("glassIntensity", 0.72).toFloat().coerceIn(0f, 1f),
-                surfaceTransparency = j.optDouble("surfaceTransparency", 0.65).toFloat().coerceIn(0f, 1f),
+                glassIntensity = j.optDouble("glassIntensity", 0.68).toFloat().coerceIn(0f, 1f),
+                surfaceTransparency = j.optDouble("surfaceTransparency", 0.58).toFloat().coerceIn(0f, 1f),
                 blurRadiusDp = j.optDouble("blurRadiusDp", 14.0).toFloat().coerceIn(0f, 28f),
-                cardCornerRadiusDp = j.optDouble("cardCornerRadiusDp", 20.0).toFloat().coerceIn(8f, 32f),
-                buttonStyle = j.optString("buttonStyle", "FILLED"),
-                chartStyle = j.optString("chartStyle", "GRADIENT"),
+                cardCornerRadiusDp = j.optDouble("cardCornerRadiusDp", 24.0).toFloat().coerceIn(8f, 32f),
+                buttonStyle = j.optString("buttonStyle", "PILL"),
+                chartStyle = j.optString("chartStyle", "SOLID"),
                 visualDensity = j.optString("visualDensity", "COMFORTABLE")
             )
         } catch (_: Exception) {

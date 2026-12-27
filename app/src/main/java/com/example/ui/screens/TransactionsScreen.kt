@@ -22,15 +22,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.core.*
 import com.example.ui.components.*
-import com.example.ui.theme.FinovaColors
+import com.example.ui.theme.*
 
 @Composable
 fun TransactionsScreen(
@@ -40,9 +42,12 @@ fun TransactionsScreen(
     modifier: Modifier = Modifier
 ) {
     val s = LocalFinovaStrings.current
+    val cur = data.profile.primaryCurrency.ifBlank { "DOP" }
     val masked = data.profile.hideBalances
+    val colors = FinovaColors.current
+    val design = FinovaDesign.current
     var query by remember { mutableStateOf("") }
-    var filterIndex by remember { mutableStateOf(0) } // 0=All,1=Income,2=Expense,3=Transfer
+    var filterIndex by remember { mutableStateOf(0) }
     var selectedAccountId by remember { mutableStateOf<String?>(null) }
 
     val filtered = remember(data.transactions, query, filterIndex, selectedAccountId) {
@@ -63,17 +68,69 @@ fun TransactionsScreen(
         }
     }
 
+    val totalIn = remember(filtered, cur) {
+        filtered.filter { it.transactionType() == TransactionType.INCOME }
+            .sumOf { CurrencyHelper.convert(it.amount, it.currency, cur) }
+    }
+    val totalOut = remember(filtered, cur) {
+        filtered.filter { it.transactionType() == TransactionType.EXPENSE }
+            .sumOf { CurrencyHelper.convert(it.amount, it.currency, cur) }
+    }
+
     var toDelete by remember { mutableStateOf<FinancialTransaction?>(null) }
 
     Column(modifier = modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    s.navTransactions,
+                    style = MaterialTheme.typography.displayMedium,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                FinovaPrimaryButton(
+                    text = s.add,
+                    icon = Icons.Rounded.Add,
+                    useInkStyle = true,
+                    onClick = onAddTransaction,
+                    modifier = Modifier.testTag("tx_header_add_btn")
+                )
+            }
+
+            // Summary Split Pills
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = if (design.isDark) colors.positiveContainer else FinovaSage,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                        Text(s.income.uppercase(), style = MaterialTheme.typography.labelSmall, color = colors.positive)
+                        MoneyText(CurrencyHelper.formatCompact(totalIn, cur, masked), color = colors.positive, fontSize = 15.sp)
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = if (design.isDark) colors.negativeContainer else FinovaTerracottaWash,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                        Text(s.expenses.uppercase(), style = MaterialTheme.typography.labelSmall, color = colors.negative)
+                        MoneyText(CurrencyHelper.formatCompact(totalOut, cur, masked), color = colors.negative, fontSize = 15.sp)
+                    }
+                }
+            }
+
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text(s.t("Buscar por descripción, categoría o etiqueta...", "Search description, category, or tag...")) },
+                placeholder = { Text(s.t("Buscar descripción, categoría o etiqueta...", "Search description, category, or tag...")) },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
@@ -83,7 +140,11 @@ fun TransactionsScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(50.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = design.cardSurfaceColor,
+                    unfocusedContainerColor = design.cardSurfaceColor
+                ),
                 modifier = Modifier.fillMaxWidth().testTag("transactions_search_input")
             )
 
@@ -109,17 +170,17 @@ fun TransactionsScreen(
                 filtered.groupBy { DateUtils.formatShortDate(it.dateMillis, data.profile.language) }
             }
             LazyColumn(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 110.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
                 grouped.forEach { (dateLabel, txs) ->
                     item(key = "hdr_$dateLabel") {
                         Text(
-                            text = dateLabel,
-                            style = MaterialTheme.typography.labelLarge,
+                            text = dateLabel.uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+                            modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
                         )
                     }
                     items(txs, key = { it.id }) { tx ->
@@ -134,7 +195,6 @@ fun TransactionsScreen(
                         )
                     }
                 }
-                item { Spacer(Modifier.height(84.dp)) }
             }
         }
     }
@@ -149,9 +209,7 @@ fun TransactionsScreen(
                     Text(s.delete, color = FinovaColors.current.negative)
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { toDelete = null }) { Text(s.cancel) }
-            }
+            dismissButton = { TextButton(onClick = { toDelete = null }) { Text(s.cancel) } }
         )
     }
 }
@@ -165,27 +223,28 @@ fun TransactionRowCard(
     onDelete: (() -> Unit)? = null
 ) {
     val colors = FinovaColors.current
-    val (tint, bg, prefix) = when (tx.transactionType()) {
-        TransactionType.INCOME -> Triple(colors.positive, colors.positiveContainer, "+")
-        TransactionType.EXPENSE -> Triple(colors.negative, colors.negativeContainer, "-")
-        TransactionType.TRANSFER -> Triple(colors.info, colors.infoContainer, "")
+    val design = FinovaDesign.current
+    val (tint, prefix) = when (tx.transactionType()) {
+        TransactionType.INCOME -> colors.positive to "+"
+        TransactionType.EXPENSE -> colors.negative to "-"
+        TransactionType.TRANSFER -> colors.info to ""
     }
 
-    FinovaCard(contentPadding = PaddingValues(12.dp)) {
+    FinovaCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
-                modifier = Modifier.size(42.dp).background(bg, CircleShape),
+                modifier = Modifier.size(42.dp).background(tint, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     if (tx.transactionType() == TransactionType.TRANSFER) Icons.Rounded.SwapHoriz
                     else resolveCategoryIcon(tx.category),
                     contentDescription = null,
-                    tint = tint,
+                    tint = Color.White,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -193,6 +252,7 @@ fun TransactionRowCard(
                 Text(
                     text = tx.description.ifBlank { tx.category },
                     style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -206,7 +266,7 @@ fun TransactionRowCard(
                 )
                 if (tx.tags.isNotEmpty() || tx.receiptUri != null || tx.recurring) {
                     Spacer(Modifier.height(4.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         if (tx.recurring) StatusBadge("Recurrente", colors.info, colors.infoContainer)
                         if (tx.receiptUri != null) StatusBadge("Recibo", colors.positive, colors.positiveContainer)
                         tx.tags.take(2).forEach { tag ->
@@ -216,10 +276,13 @@ fun TransactionRowCard(
                 }
             }
             Column(horizontalAlignment = Alignment.End) {
-                MoneyText(
-                    text = "$prefix${CurrencyHelper.format(tx.amount, tx.currency, masked)}",
-                    color = tint,
-                    fontSize = 14.sp
+                FinovaValuePill(
+                    text = "$prefix${CurrencyHelper.formatCompact(tx.amount, tx.currency, masked)}",
+                    textColor = tint,
+                    backgroundColor = if (design.isDark) DarkSurfaceHigh else FinovaCream,
+                    fontSize = 13.sp,
+                    horizontalPadding = 10.dp,
+                    verticalPadding = 5.dp
                 )
                 if (onDelete != null) {
                     IconButton(onClick = onDelete) {
@@ -295,7 +358,7 @@ fun AddTransactionDialog(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(s.t("Registrar movimiento", "New transaction"), style = MaterialTheme.typography.headlineMedium)
+            Text(s.t("Registrar movimiento", "New transaction"), style = MaterialTheme.typography.headlineLarge)
 
             ScrollablePillTabs(
                 tabs = listOf(s.quickIncome, s.quickExpense, s.transfers),
@@ -316,6 +379,7 @@ fun AddTransactionDialog(
                     label = { Text("${s.t("Monto", "Amount")} (${selectedAccount?.currency ?: "DOP"})") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.fillMaxWidth().testTag("tx_amount_input")
                 )
 
@@ -324,6 +388,7 @@ fun AddTransactionDialog(
                     onValueChange = { description = it },
                     label = { Text(s.t("Descripción", "Description")) },
                     singleLine = true,
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.fillMaxWidth().testTag("tx_description_input")
                 )
 
@@ -366,6 +431,7 @@ fun AddTransactionDialog(
                     onValueChange = { tagsText = it },
                     label = { Text(s.t("Etiquetas (separadas por coma)", "Tags (comma separated)")) },
                     singleLine = true,
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -374,6 +440,7 @@ fun AddTransactionDialog(
                     onValueChange = { notes = it },
                     label = { Text(s.t("Notas opcionales", "Optional notes")) },
                     maxLines = 2,
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -398,12 +465,13 @@ fun AddTransactionDialog(
                     onClick = {
                         photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
+                    shape = RoundedCornerShape(50.dp),
                     modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
                 ) {
                     Icon(Icons.Rounded.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        if (receiptUri == null) s.t("Adjuntar recibo / factura (Photo Picker)", "Attach receipt photo")
+                        if (receiptUri == null) s.t("Adjuntar recibo / factura", "Attach receipt photo")
                         else s.t("Recibo adjuntado · Cambiar", "Receipt attached · Change")
                     )
                 }
@@ -411,14 +479,14 @@ fun AddTransactionDialog(
                 if (!receiptScanResult.isNullOrBlank()) {
                     Surface(
                         color = FinovaColors.current.infoContainer,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = "IA Recibo: $receiptScanResult",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(10.dp)
+                            modifier = Modifier.padding(12.dp)
                         )
                     }
                 }
@@ -427,7 +495,9 @@ fun AddTransactionDialog(
                     Text(errorText.orEmpty(), color = FinovaColors.current.negative, style = MaterialTheme.typography.bodySmall)
                 }
 
-                Button(
+                FinovaPrimaryButton(
+                    text = s.save,
+                    useInkStyle = true,
                     onClick = {
                         val amt = amountText.toDoubleOrNull() ?: 0.0
                         val src = selectedAccount
@@ -460,11 +530,8 @@ fun AddTransactionDialog(
                             }
                         }
                     },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().height(50.dp).testTag("save_tx_button")
-                ) {
-                    Text(s.save)
-                }
+                    modifier = Modifier.fillMaxWidth().testTag("save_tx_button")
+                )
             }
         }
     }

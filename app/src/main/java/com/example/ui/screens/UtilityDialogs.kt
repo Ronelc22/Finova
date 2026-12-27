@@ -176,6 +176,7 @@ fun SettingsSheet(
     onAddCustomCategory: (CustomCategory) -> Unit,
     onLoadDemo: () -> Unit,
     onOpenAppearance: () -> Unit,
+    isGuestMode: Boolean = false,
     onSignOut: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -204,6 +205,35 @@ fun SettingsSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(s.t("Ajustes y Seguridad", "Settings & Security"), style = MaterialTheme.typography.headlineMedium)
+
+            if (isGuestMode) {
+                FinovaCard {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.PhoneAndroid,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                s.t("Modo local sin cuenta", "Local guest mode"),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                s.t(
+                                    "Tus datos se guardan solo en este dispositivo. Inicia sesión con Google para sincronizar en la nube.",
+                                    "Your data is stored only on this device. Sign in with Google for cloud sync."
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
 
             // Theme Mode & Full Studio
             FinovaCard {
@@ -331,14 +361,25 @@ fun SettingsSheet(
                 }
             }
 
-            Button(
-                onClick = { onDismiss(); onSignOut() },
-                colors = ButtonDefaults.buttonColors(containerColor = FinovaColors.current.negativeContainer, contentColor = FinovaColors.current.negative),
-                modifier = Modifier.fillMaxWidth().height(50.dp)
-            ) {
-                Icon(Icons.Rounded.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(s.t("Cerrar sesión", "Sign out"))
+            if (isGuestMode) {
+                Button(
+                    onClick = { onDismiss(); onSignOut() },
+                    modifier = Modifier.fillMaxWidth().height(50.dp)
+                ) {
+                    Icon(Icons.Rounded.AccountCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(s.signInGoogle)
+                }
+            } else {
+                Button(
+                    onClick = { onDismiss(); onSignOut() },
+                    colors = ButtonDefaults.buttonColors(containerColor = FinovaColors.current.negativeContainer, contentColor = FinovaColors.current.negative),
+                    modifier = Modifier.fillMaxWidth().height(50.dp)
+                ) {
+                    Icon(Icons.Rounded.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(s.t("Cerrar sesión", "Sign out"))
+                }
             }
         }
     }

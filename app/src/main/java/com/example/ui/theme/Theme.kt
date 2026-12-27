@@ -39,6 +39,10 @@ data class FinovaSemanticColors(
     val warningContainer: Color,
     val cardBorder: Color,
     val cardElevated: Color,
+    val terracotta: Color,
+    val warmOrange: Color,
+    val sage: Color,
+    val ink: Color,
     val isDark: Boolean
 )
 
@@ -50,15 +54,19 @@ data class FinovaDesignTokens(
     val isPremium: Boolean,
     val isMinimal: Boolean,
     val accent: Color,
+    val accentSecondary: Color,
     val onAccent: Color,
     val accentContainer: Color,
     val onAccentContainer: Color,
+    val heroPrimarySurface: Color,
+    val heroSecondarySurface: Color,
     val cardRadius: Dp,
     val cardShape: RoundedCornerShape,
     val buttonShape: RoundedCornerShape,
     val cardPadding: PaddingValues,
     val sectionSpacing: Dp,
     val cardSurfaceColor: Color,
+    val cardSubtleSurface: Color,
     val navSurfaceColor: Color,
     val cardBorderBrush: Brush,
     val glassHighlightBrush: Brush,
@@ -67,17 +75,21 @@ data class FinovaDesignTokens(
 
 val LocalFinovaColors = staticCompositionLocalOf {
     FinovaSemanticColors(
-        positive = FinovaEmerald,
-        positiveContainer = FinovaEmeraldContainerDark,
-        negative = FinovaRed,
-        negativeContainer = FinovaRedContainerDark,
+        positive = FinovaForest,
+        positiveContainer = FinovaSage,
+        negative = FinovaTerracotta,
+        negativeContainer = FinovaTerracottaWash,
         info = FinovaBlue,
-        infoContainer = FinovaBlueContainerDark,
-        warning = FinovaAmber,
-        warningContainer = FinovaAmberContainerDark,
-        cardBorder = DarkOutline,
-        cardElevated = DarkSurfaceVariant,
-        isDark = true
+        infoContainer = FinovaBlueContainerLight,
+        warning = FinovaWarmOrange,
+        warningContainer = FinovaAmberContainerLight,
+        cardBorder = LightOutlineSubtle,
+        cardElevated = FinovaWhite,
+        terracotta = FinovaTerracotta,
+        warmOrange = FinovaWarmOrange,
+        sage = FinovaSage,
+        ink = FinovaInk,
+        isDark = false
     )
 }
 
@@ -85,24 +97,28 @@ val LocalFinovaDesign = staticCompositionLocalOf {
     val cfg = AppearanceConfig.Default
     FinovaDesignTokens(
         config = cfg,
-        isDark = true,
-        isGlass = true,
-        isPremium = false,
+        isDark = false,
+        isGlass = false,
+        isPremium = true,
         isMinimal = false,
-        accent = FinovaEmerald,
-        onAccent = Color(0xFF022015),
-        accentContainer = FinovaEmeraldContainerDark,
-        onAccentContainer = FinovaEmeraldLight,
-        cardRadius = 20.dp,
-        cardShape = RoundedCornerShape(20.dp),
-        buttonShape = RoundedCornerShape(14.dp),
+        accent = FinovaForest,
+        accentSecondary = FinovaTerracotta,
+        onAccent = FinovaWhite,
+        accentContainer = FinovaSage,
+        onAccentContainer = FinovaForest,
+        heroPrimarySurface = FinovaForest,
+        heroSecondarySurface = FinovaTerracotta,
+        cardRadius = 24.dp,
+        cardShape = RoundedCornerShape(24.dp),
+        buttonShape = RoundedCornerShape(50.dp),
         cardPadding = PaddingValues(16.dp),
         sectionSpacing = 14.dp,
-        cardSurfaceColor = DarkSurfaceVariant,
-        navSurfaceColor = DarkSurface,
-        cardBorderBrush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.16f), DarkOutline)),
-        glassHighlightBrush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.08f), Color.Transparent)),
-        cardElevation = 0.dp
+        cardSurfaceColor = FinovaWhite,
+        cardSubtleSurface = FinovaCream,
+        navSurfaceColor = FinovaWhite,
+        cardBorderBrush = Brush.linearGradient(listOf(FinovaNeutral, FinovaNeutral)),
+        glassHighlightBrush = Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent)),
+        cardElevation = 4.dp
     )
 }
 
@@ -112,47 +128,64 @@ fun FinovaTheme(
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (appearance.themeMode.uppercase()) {
-        "LIGHT" -> false
+        "DARK" -> true
         "SYSTEM" -> isSystemInDarkTheme()
-        else -> true
+        else -> false
     }
 
-    val rawAccent = AppearancePresets.parseColor(appearance.accentColorHex, FinovaEmerald)
-    // Ensure white accent remains visible in light mode
-    val accent = if (!darkTheme && rawAccent.red > 0.9f && rawAccent.green > 0.9f && rawAccent.blue > 0.9f) {
-        Color(0xFF334155)
-    } else rawAccent
+    val rawAccent = AppearancePresets.parseColor(appearance.accentColorHex, FinovaForest)
+    val accent = when {
+        darkTheme && rawAccent == FinovaForest -> FinovaEmeraldBrand
+        darkTheme && rawAccent == FinovaInk -> FinovaCream
+        !darkTheme && rawAccent.red > 0.92f && rawAccent.green > 0.92f && rawAccent.blue > 0.92f -> FinovaInk
+        else -> rawAccent
+    }
     val onAccent = AppearancePresets.contrastOn(accent)
-    val accentContainer = if (darkTheme) lerp(DarkSurface, accent, 0.24f) else lerp(Color.White, accent, 0.16f)
-    val onAccentContainer = if (darkTheme) lerp(accent, Color.White, 0.55f) else lerp(accent, Color.Black, 0.40f)
+    val accentContainer = if (darkTheme) lerp(DarkSurface, accent, 0.28f) else lerp(FinovaWhite, accent, 0.14f)
+    val onAccentContainer = if (darkTheme) lerp(accent, FinovaWhite, 0.52f) else lerp(accent, Color.Black, 0.28f)
 
-    // Semantic financial colors ALWAYS keep their meaning regardless of user accent color
+    // Hero surfaces adapt directly to user accent while keeping the iconic Forest + Terracotta pairing
+    val heroPrimarySurface = if (appearance.accentColorHex.equals("#124B38", ignoreCase = true)) {
+        if (darkTheme) Color(0xFF0E3C2D) else FinovaForest
+    } else {
+        if (darkTheme) lerp(rawAccent, Color.Black, 0.25f) else rawAccent
+    }
+    val heroSecondarySurface = if (darkTheme) FinovaTerracottaDeep else FinovaTerracotta
+
     val semanticColors = if (darkTheme) {
         FinovaSemanticColors(
-            positive = FinovaEmerald,
+            positive = FinovaEmeraldLight,
             positiveContainer = FinovaEmeraldContainerDark,
-            negative = FinovaRed,
+            negative = FinovaRedLight,
             negativeContainer = FinovaRedContainerDark,
-            info = FinovaBlue,
+            info = FinovaBlueLight,
             infoContainer = FinovaBlueContainerDark,
-            warning = FinovaAmber,
+            warning = FinovaWarmOrange,
             warningContainer = FinovaAmberContainerDark,
             cardBorder = DarkOutline,
             cardElevated = DarkSurfaceVariant,
+            terracotta = FinovaTerracotta,
+            warmOrange = FinovaWarmOrange,
+            sage = Color(0xFF1A3A2E),
+            ink = FinovaCream,
             isDark = true
         )
     } else {
         FinovaSemanticColors(
-            positive = FinovaEmeraldDark,
-            positiveContainer = FinovaEmeraldContainerLight,
-            negative = Color(0xFFDC2626),
-            negativeContainer = FinovaRedContainerLight,
-            info = Color(0xFF2563EB),
+            positive = FinovaEmeraldBrand,
+            positiveContainer = FinovaSage,
+            negative = FinovaTerracotta,
+            negativeContainer = FinovaTerracottaWash,
+            info = FinovaBlue,
             infoContainer = FinovaBlueContainerLight,
-            warning = Color(0xFFD97706),
+            warning = FinovaWarmOrange,
             warningContainer = FinovaAmberContainerLight,
-            cardBorder = LightOutlineSubtle,
-            cardElevated = LightSurface,
+            cardBorder = FinovaNeutral,
+            cardElevated = FinovaWhite,
+            terracotta = FinovaTerracotta,
+            warmOrange = FinovaWarmOrange,
+            sage = FinovaSage,
+            ink = FinovaInk,
             isDark = false
         )
     }
@@ -167,78 +200,73 @@ fun FinovaTheme(
     val buttonShape = when (appearance.buttonStyle) {
         "PILL" -> RoundedCornerShape(50.dp)
         "OUTLINED" -> RoundedCornerShape((appearance.cardCornerRadiusDp * 0.65f).dp)
-        else -> RoundedCornerShape((appearance.cardCornerRadiusDp * 0.72f).dp)
+        else -> RoundedCornerShape((appearance.cardCornerRadiusDp * 0.62f).dp)
     }
 
-    val baseBg = if (darkTheme) DarkBackground else LightBackground
-    val baseCard = if (darkTheme) DarkSurfaceVariant else LightSurface
+    val baseBg = if (darkTheme) DarkBackground else FinovaCream
+    val baseCard = if (darkTheme) DarkSurfaceVariant else FinovaWhite
     val cardSurfaceColor = when {
         isGlass -> {
-            // Dynamic translucency controlled by user slider (kept legible!)
-            val minA = if (darkTheme) 0.38f else 0.56f
-            val maxA = if (darkTheme) 0.90f else 0.95f
+            val minA = if (darkTheme) 0.42f else 0.58f
+            val maxA = if (darkTheme) 0.90f else 0.94f
             val alpha = maxA - (appearance.surfaceTransparency.coerceIn(0f, 1f) * (maxA - minA))
             baseCard.copy(alpha = alpha)
         }
-        isPremium -> if (darkTheme) Color(0xFF151E26) else Color(0xFFFFFFFF)
-        else -> if (darkTheme) Color(0xFF10171D) else Color(0xFFFFFFFF)
+        isPremium -> if (darkTheme) DarkSurfaceVariant else FinovaWhite
+        else -> if (darkTheme) DarkSurface else FinovaWhite
     }
+    val cardSubtleSurface = if (darkTheme) DarkSurfaceHigh else Color(0xFFFAF7F4)
 
     val navSurfaceColor = when {
-        isGlass -> (if (darkTheme) Color(0xFF101922) else Color(0xFFFFFFFF)).copy(
-            alpha = (0.86f - appearance.surfaceTransparency * 0.30f).coerceIn(0.48f, 0.92f)
+        isGlass -> (if (darkTheme) Color(0xFF141E1A) else FinovaWhite).copy(
+            alpha = (0.88f - appearance.surfaceTransparency * 0.28f).coerceIn(0.55f, 0.95f)
         )
-        isPremium -> if (darkTheme) Color(0xFF121A22) else Color(0xFFFFFFFF)
-        else -> if (darkTheme) DarkSurface else LightSurface
+        isPremium -> if (darkTheme) Color(0xFF16201C) else FinovaWhite
+        else -> if (darkTheme) DarkSurface else FinovaWhite
     }
 
     val cardBorderBrush = when {
         isGlass -> {
-            val sheenAlpha = (0.14f + 0.32f * appearance.glassIntensity).coerceIn(0.10f, 0.52f)
+            val sheenAlpha = (0.16f + 0.30f * appearance.glassIntensity).coerceIn(0.12f, 0.52f)
             if (darkTheme) {
                 Brush.linearGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = sheenAlpha),
+                        FinovaWhite.copy(alpha = sheenAlpha),
                         accent.copy(alpha = sheenAlpha * 0.45f),
-                        Color.White.copy(alpha = sheenAlpha * 0.16f)
+                        FinovaWhite.copy(alpha = sheenAlpha * 0.14f)
                     )
                 )
             } else {
                 Brush.linearGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = 0.95f),
-                        accent.copy(alpha = sheenAlpha * 0.55f),
-                        Color(0xFFCBD5E1).copy(alpha = 0.55f)
+                        FinovaWhite.copy(alpha = 0.95f),
+                        accent.copy(alpha = sheenAlpha * 0.38f),
+                        FinovaNeutral.copy(alpha = 0.8f)
                     )
                 )
             }
         }
         isPremium -> Brush.linearGradient(
-            colors = if (darkTheme) listOf(accent.copy(alpha = 0.32f), DarkOutline)
-            else listOf(accent.copy(alpha = 0.25f), LightOutline)
+            colors = if (darkTheme) listOf(DarkOutline, DarkOutlineSubtle)
+            else listOf(FinovaNeutral.copy(alpha = 0.85f), FinovaNeutral.copy(alpha = 0.45f))
         )
         else -> Brush.linearGradient(
-            colors = listOf(semanticColors.cardBorder.copy(alpha = 0.65f), semanticColors.cardBorder.copy(alpha = 0.65f))
+            colors = listOf(semanticColors.cardBorder, semanticColors.cardBorder)
         )
     }
 
     val glassHighlightBrush = when {
         isGlass -> {
-            val gAlpha = (0.04f + 0.14f * appearance.glassIntensity).coerceIn(0.02f, 0.20f)
+            val gAlpha = (0.04f + 0.12f * appearance.glassIntensity).coerceIn(0.02f, 0.18f)
             Brush.linearGradient(
                 colors = listOf(
-                    (if (darkTheme) Color.White else Color.White).copy(alpha = gAlpha),
-                    accent.copy(alpha = gAlpha * 0.35f),
+                    FinovaWhite.copy(alpha = gAlpha),
+                    accent.copy(alpha = gAlpha * 0.28f),
                     Color.Transparent
                 )
             )
         }
-        isPremium -> Brush.verticalGradient(
-            colors = listOf(
-                (if (darkTheme) Color.White else accent).copy(alpha = if (darkTheme) 0.04f else 0.03f),
-                Color.Transparent
-            )
-        )
+        isPremium -> Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
         else -> Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
     }
 
@@ -249,20 +277,24 @@ fun FinovaTheme(
         isPremium = isPremium,
         isMinimal = isMinimal,
         accent = accent,
+        accentSecondary = FinovaTerracotta,
         onAccent = onAccent,
         accentContainer = accentContainer,
         onAccentContainer = onAccentContainer,
+        heroPrimarySurface = heroPrimarySurface,
+        heroSecondarySurface = heroSecondarySurface,
         cardRadius = radius,
         cardShape = cardShape,
         buttonShape = buttonShape,
-        cardPadding = PaddingValues((15f * densityOpt.scale).dp),
-        sectionSpacing = (13f * densityOpt.scale).dp,
+        cardPadding = PaddingValues((16f * densityOpt.scale).dp),
+        sectionSpacing = (14f * densityOpt.scale).dp,
         cardSurfaceColor = cardSurfaceColor,
+        cardSubtleSurface = cardSubtleSurface,
         navSurfaceColor = navSurfaceColor,
         cardBorderBrush = cardBorderBrush,
         glassHighlightBrush = glassHighlightBrush,
         cardElevation = when {
-            isPremium -> if (darkTheme) 6.dp else 8.dp
+            isPremium -> if (darkTheme) 4.dp else 6.dp
             isGlass -> if (darkTheme) 2.dp else 4.dp
             else -> 0.dp
         }
@@ -274,16 +306,16 @@ fun FinovaTheme(
             onPrimary = onAccent,
             primaryContainer = accentContainer,
             onPrimaryContainer = onAccentContainer,
-            secondary = FinovaBlue,
-            onSecondary = Color.White,
-            secondaryContainer = FinovaBlueContainerDark,
-            onSecondaryContainer = FinovaBlueLight,
-            tertiary = FinovaAmber,
-            onTertiary = Color(0xFF281900),
+            secondary = FinovaTerracotta,
+            onSecondary = FinovaWhite,
+            secondaryContainer = FinovaRedContainerDark,
+            onSecondaryContainer = FinovaRedLight,
+            tertiary = FinovaWarmOrange,
+            onTertiary = FinovaInk,
             tertiaryContainer = FinovaAmberContainerDark,
-            onTertiaryContainer = Color(0xFFFCD34D),
-            error = FinovaRed,
-            onError = Color.White,
+            onTertiaryContainer = Color(0xFFFED7AA),
+            error = FinovaRedLight,
+            onError = FinovaInk,
             errorContainer = FinovaRedContainerDark,
             onErrorContainer = FinovaRedLight,
             background = baseBg,
@@ -296,7 +328,7 @@ fun FinovaTheme(
             surfaceContainerLow = DarkSurface,
             surfaceContainer = cardSurfaceColor,
             surfaceContainerHigh = DarkSurfaceHigh,
-            surfaceContainerHighest = Color(0xFF222E39),
+            surfaceContainerHighest = Color(0xFF2B3A33),
             outline = DarkOutline,
             outlineVariant = DarkOutlineSubtle
         )
@@ -306,31 +338,31 @@ fun FinovaTheme(
             onPrimary = onAccent,
             primaryContainer = accentContainer,
             onPrimaryContainer = onAccentContainer,
-            secondary = Color(0xFF2563EB),
-            onSecondary = Color.White,
-            secondaryContainer = FinovaBlueContainerLight,
-            onSecondaryContainer = Color(0xFF1E3A8A),
-            tertiary = Color(0xFFD97706),
-            onTertiary = Color.White,
+            secondary = FinovaTerracotta,
+            onSecondary = FinovaWhite,
+            secondaryContainer = FinovaTerracottaWash,
+            onSecondaryContainer = FinovaTerracottaDeep,
+            tertiary = FinovaWarmOrange,
+            onTertiary = FinovaWhite,
             tertiaryContainer = FinovaAmberContainerLight,
-            onTertiaryContainer = Color(0xFF78350F),
-            error = Color(0xFFDC2626),
-            onError = Color.White,
-            errorContainer = FinovaRedContainerLight,
-            onErrorContainer = Color(0xFF7F1D1D),
+            onTertiaryContainer = Color(0xFF7C2D12),
+            error = FinovaTerracotta,
+            onError = FinovaWhite,
+            errorContainer = FinovaTerracottaWash,
+            onErrorContainer = FinovaTerracottaDeep,
             background = baseBg,
-            onBackground = LightTextPrimary,
-            surface = if (isGlass) Color.Transparent else LightSurface,
-            onSurface = LightTextPrimary,
+            onBackground = FinovaInk,
+            surface = if (isGlass) Color.Transparent else FinovaWhite,
+            onSurface = FinovaInk,
             surfaceVariant = LightSurfaceVariant,
-            onSurfaceVariant = LightTextSecondary,
-            surfaceContainerLowest = Color.White,
-            surfaceContainerLow = Color(0xFFF8FAFC),
+            onSurfaceVariant = FinovaInkMuted,
+            surfaceContainerLowest = FinovaWhite,
+            surfaceContainerLow = Color(0xFFFAF7F4),
             surfaceContainer = cardSurfaceColor,
-            surfaceContainerHigh = LightSurfaceHigh,
-            surfaceContainerHighest = Color(0xFFCBD5E1),
+            surfaceContainerHigh = FinovaNeutral,
+            surfaceContainerHighest = Color(0xFFDAD5D0),
             outline = LightOutline,
-            outlineVariant = LightOutlineSubtle
+            outlineVariant = FinovaNeutral
         )
     }
 
@@ -366,8 +398,7 @@ object FinovaDesign {
 }
 
 /**
- * Battery-friendly ambient aurora backdrop used strictly behind Liquid Glass & Premium surfaces.
- * Uses GPU-efficient radial gradients + optional gentle blur strictly on decorative backdrop orbs.
+ * Clean warm cream backdrop in Premium/Minimal, and organic subtle aurora orbs strictly behind Liquid Glass.
  */
 @Composable
 fun FinovaAmbientBackdrop(
@@ -375,51 +406,47 @@ fun FinovaAmbientBackdrop(
     content: @Composable BoxScope.() -> Unit
 ) {
     val design = FinovaDesign.current
-    val baseBg = if (design.isDark) DarkBackground else LightBackground
+    val baseBg = if (design.isDark) DarkBackground else FinovaCream
 
     Box(modifier = modifier.fillMaxSize()) {
-        // Base background
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawRect(color = baseBg)
         }
-        // Ambient frosted orbs behind Liquid Glass (or subtle glow in Premium)
-        if (design.isGlass || design.isPremium) {
-            val intensity = if (design.isGlass) design.config.glassIntensity else 0.25f
-            val blurMod = if (design.isGlass && design.config.blurRadiusDp > 1f) {
-                Modifier.blur((design.config.blurRadiusDp * 1.4f).dp)
+        if (design.isGlass) {
+            val intensity = design.config.glassIntensity
+            val blurMod = if (design.config.blurRadiusDp > 1f) {
+                Modifier.blur((design.config.blurRadiusDp * 1.35f).dp)
             } else Modifier
 
             Canvas(modifier = Modifier.fillMaxSize().then(blurMod)) {
-                val orbAlpha = if (design.isDark) 0.16f + 0.24f * intensity else 0.14f + 0.20f * intensity
+                val orbAlpha = if (design.isDark) 0.16f + 0.22f * intensity else 0.14f + 0.18f * intensity
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(design.accent.copy(alpha = orbAlpha), Color.Transparent),
-                        center = Offset(size.width * 0.18f, size.height * 0.14f),
-                        radius = size.maxDimension * 0.48f
+                        center = Offset(size.width * 0.15f, size.height * 0.12f),
+                        radius = size.maxDimension * 0.46f
                     ),
-                    center = Offset(size.width * 0.18f, size.height * 0.14f),
-                    radius = size.maxDimension * 0.48f
+                    center = Offset(size.width * 0.15f, size.height * 0.12f),
+                    radius = size.maxDimension * 0.46f
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(FinovaBlue.copy(alpha = orbAlpha * 0.78f), Color.Transparent),
+                        colors = listOf(FinovaTerracotta.copy(alpha = orbAlpha * 0.65f), Color.Transparent),
                         center = Offset(size.width * 0.88f, size.height * 0.36f),
-                        radius = size.maxDimension * 0.44f
+                        radius = size.maxDimension * 0.42f
                     ),
                     center = Offset(size.width * 0.88f, size.height * 0.36f),
-                    radius = size.maxDimension * 0.44f
+                    radius = size.maxDimension * 0.42f
                 )
-                if (design.isGlass) {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(design.accent.copy(alpha = orbAlpha * 0.55f), Color.Transparent),
-                            center = Offset(size.width * 0.35f, size.height * 0.84f),
-                            radius = size.maxDimension * 0.42f
-                        ),
-                        center = Offset(size.width * 0.35f, size.height * 0.84f),
-                        radius = size.maxDimension * 0.42f
-                    )
-                }
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(FinovaWarmOrange.copy(alpha = orbAlpha * 0.45f), Color.Transparent),
+                        center = Offset(size.width * 0.32f, size.height * 0.84f),
+                        radius = size.maxDimension * 0.40f
+                    ),
+                    center = Offset(size.width * 0.32f, size.height * 0.84f),
+                    radius = size.maxDimension * 0.40f
+                )
             }
         }
         content()

@@ -19,7 +19,7 @@ import java.util.Calendar
 class FinovaRepository(
     private val db: FirebaseFirestore,
     private val auth: FirebaseAuth
-) {
+) : FinovaDataSource {
     private fun requireUserId(expected: String? = null): String {
         val uid = auth.currentUser?.uid
             ?: throw IllegalStateException("Debes iniciar sesión con Google para acceder a tus datos.")
@@ -47,7 +47,7 @@ class FinovaRepository(
         throw error
     }
 
-    fun observeProfile(userId: String): Flow<UserProfile> = flow {
+    override fun observeProfile(userId: String): Flow<UserProfile> = flow {
         val uid = requireUserId(userId)
         val path = "users/$uid"
         emitAll(
@@ -71,7 +71,7 @@ class FinovaRepository(
         )
     }
 
-    fun observeAccounts(userId: String): Flow<List<FinancialAccount>> = flow {
+    override fun observeAccounts(userId: String): Flow<List<FinancialAccount>> = flow {
         val uid = requireUserId(userId)
         val path = "users/$uid/accounts"
         emitAll(
@@ -85,7 +85,7 @@ class FinovaRepository(
         )
     }
 
-    fun observeTransactions(userId: String): Flow<List<FinancialTransaction>> = flow {
+    override fun observeTransactions(userId: String): Flow<List<FinancialTransaction>> = flow {
         val uid = requireUserId(userId)
         val path = "users/$uid/transactions"
         emitAll(
@@ -99,7 +99,7 @@ class FinovaRepository(
         )
     }
 
-    fun observeBudgets(userId: String): Flow<List<BudgetItem>> = flow {
+    override fun observeBudgets(userId: String): Flow<List<BudgetItem>> = flow {
         val uid = requireUserId(userId)
         val path = "users/$uid/budgets"
         emitAll(
@@ -112,7 +112,7 @@ class FinovaRepository(
         )
     }
 
-    fun observeLoans(userId: String): Flow<List<LoanItem>> = flow {
+    override fun observeLoans(userId: String): Flow<List<LoanItem>> = flow {
         val uid = requireUserId(userId)
         val path = "users/$uid/loans"
         emitAll(
@@ -126,7 +126,7 @@ class FinovaRepository(
         )
     }
 
-    fun observeLoanPayments(userId: String): Flow<List<LoanPayment>> = flow {
+    override fun observeLoanPayments(userId: String): Flow<List<LoanPayment>> = flow {
         val uid = requireUserId(userId)
         val path = "users/$uid/loanPayments"
         emitAll(
@@ -140,7 +140,7 @@ class FinovaRepository(
         )
     }
 
-    fun observeRecurring(userId: String): Flow<List<RecurringPayment>> = flow {
+    override fun observeRecurring(userId: String): Flow<List<RecurringPayment>> = flow {
         val uid = requireUserId(userId)
         val path = "users/$uid/recurringPayments"
         emitAll(
@@ -154,7 +154,7 @@ class FinovaRepository(
         )
     }
 
-    fun observeSubscriptions(userId: String): Flow<List<SubscriptionItem>> = flow {
+    override fun observeSubscriptions(userId: String): Flow<List<SubscriptionItem>> = flow {
         val uid = requireUserId(userId)
         val path = "users/$uid/subscriptions"
         emitAll(
@@ -168,7 +168,7 @@ class FinovaRepository(
         )
     }
 
-    fun observeGoals(userId: String): Flow<List<SavingsGoal>> = flow {
+    override fun observeGoals(userId: String): Flow<List<SavingsGoal>> = flow {
         val uid = requireUserId(userId)
         val path = "users/$uid/goals"
         emitAll(
@@ -182,7 +182,7 @@ class FinovaRepository(
         )
     }
 
-    fun observeCustomCategories(userId: String): Flow<List<CustomCategory>> = flow {
+    override fun observeCustomCategories(userId: String): Flow<List<CustomCategory>> = flow {
         val uid = requireUserId(userId)
         val path = "users/$uid/customCategories"
         emitAll(
@@ -190,6 +190,20 @@ class FinovaRepository(
                 uid, path,
                 userDoc(uid).collection("customCategories").snapshots().map { snap ->
                     snap.toObjects(CustomCategory::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                }
+            )
+        )
+    }
+
+    override fun observeAiMessages(userId: String): Flow<List<AiMessageRecord>> = flow {
+        val uid = requireUserId(userId)
+        val path = "users/$uid/aiMessages"
+        emitAll(
+            safeSnapshotFlow(
+                uid, path,
+                userDoc(uid).collection("aiMessages").snapshots().map { snap ->
+                    snap.toObjects(AiMessageRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                        .sortedBy { it.createdAtMillis }
                 }
             )
         )
@@ -209,7 +223,7 @@ class FinovaRepository(
         Result.failure(e)
     }
 
-    suspend fun ensureUserProfile(userId: String, displayName: String): Result<Unit> {
+    override suspend fun ensureUserProfile(userId: String, displayName: String): Result<Unit> {
         val path = "users/$userId"
         return executeWrite(OperationType.WRITE, path) {
             val uid = requireUserId(userId)
@@ -233,7 +247,7 @@ class FinovaRepository(
         }
     }
 
-    suspend fun updateProfile(userId: String, updates: Map<String, Any?>): Result<Unit> {
+    override suspend fun updateProfile(userId: String, updates: Map<String, Any?>): Result<Unit> {
         val path = "users/$userId"
         return executeWrite(OperationType.UPDATE, path) {
             val uid = requireUserId(userId)
@@ -265,7 +279,7 @@ class FinovaRepository(
     }
 
     // --- ACCOUNTS ---
-    suspend fun saveAccount(userId: String, account: FinancialAccount, isNew: Boolean): Result<Unit> {
+    override suspend fun saveAccount(userId: String, account: FinancialAccount, isNew: Boolean): Result<Unit> {
         val path = "users/$userId/accounts/${account.id.ifBlank { "new" }}"
         return executeWrite(if (isNew) OperationType.CREATE else OperationType.UPDATE, path) {
             val uid = requireUserId(userId)
@@ -304,10 +318,10 @@ class FinovaRepository(
         }
     }
 
-    suspend fun toggleArchiveAccount(userId: String, account: FinancialAccount): Result<Unit> =
+    override suspend fun toggleArchiveAccount(userId: String, account: FinancialAccount): Result<Unit> =
         saveAccount(userId, account.copy(archived = !account.archived), isNew = false)
 
-    suspend fun deleteAccount(userId: String, accountId: String): Result<Unit> {
+    override suspend fun deleteAccount(userId: String, accountId: String): Result<Unit> {
         val path = "users/$userId/accounts/$accountId"
         return executeWrite(OperationType.DELETE, path) {
             val uid = requireUserId(userId)
@@ -316,7 +330,7 @@ class FinovaRepository(
     }
 
     // --- ATOMIC TRANSACTIONS & TRANSFERS ---
-    suspend fun addTransaction(
+    override suspend fun addTransaction(
         userId: String,
         tx: FinancialTransaction,
         accounts: List<FinancialAccount>
@@ -327,8 +341,13 @@ class FinovaRepository(
             require(tx.amount > 0.0) { "El monto debe ser mayor que cero." }
             val sourceAcc = accounts.firstOrNull { it.id == tx.accountId }
                 ?: error("Cuenta de origen no encontrada.")
+            val txCol = userDoc(uid).collection("transactions")
+            val safeIdem = tx.idempotencyKey?.replace(Regex("[^a-zA-Z0-9_\\-]"), "")?.take(100)
+            val txRef = if (!safeIdem.isNullOrBlank()) txCol.document(safeIdem) else txCol.document()
+            if (!safeIdem.isNullOrBlank() && txRef.get().await().exists()) {
+                return@executeWrite // Idempotent no-op to prevent duplicate operations
+            }
             val batch = db.batch()
-            val txRef = userDoc(uid).collection("transactions").document()
             val txMap = buildTxCreateMap(tx)
             batch.set(txRef, txMap)
 
@@ -370,7 +389,85 @@ class FinovaRepository(
         }
     }
 
-    suspend fun deleteTransaction(
+    override suspend fun updateTransaction(
+        userId: String,
+        oldTx: FinancialTransaction,
+        newTx: FinancialTransaction,
+        accounts: List<FinancialAccount>
+    ): Result<Unit> {
+        val path = "users/$userId/transactions/${oldTx.id}"
+        return executeWrite(OperationType.UPDATE, path) {
+            val uid = requireUserId(userId)
+            require(oldTx.id.isNotBlank()) { "Identificador de movimiento inválido." }
+            require(newTx.amount > 0.0) { "El monto debe ser mayor que cero." }
+            val batch = db.batch()
+            val txRef = userDoc(uid).collection("transactions").document(oldTx.id)
+            val updateMap = mutableMapOf<String, Any>(
+                "type" to newTx.type,
+                "amount" to newTx.amount,
+                "currency" to newTx.currency.uppercase().take(5),
+                "dateMillis" to newTx.dateMillis,
+                "accountId" to newTx.accountId.take(128),
+                "category" to newTx.category.trim().ifBlank { "Otros" }.take(60),
+                "description" to newTx.description.trim().take(200),
+                "tags" to newTx.tags.filter { it.isNotBlank() }.take(10).map { it.trim().take(40) },
+                "recurring" to newTx.recurring,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            newTx.notes?.takeIf { it.isNotBlank() }?.let { updateMap["notes"] = it.take(1000) }
+            newTx.toAccountId?.takeIf { it.isNotBlank() }?.let { updateMap["toAccountId"] = it.take(128) }
+            batch.update(txRef, updateMap)
+
+            // Calculate net balance delta per affected account
+            val deltas = mutableMapOf<String, Double>()
+            fun addDelta(accId: String?, delta: Double) {
+                if (accId.isNullOrBlank()) return
+                deltas[accId] = (deltas[accId] ?: 0.0) + delta
+            }
+            val oldSrc = accounts.firstOrNull { it.id == oldTx.accountId }
+            if (oldSrc != null) {
+                val oldConv = CurrencyHelper.convert(oldTx.amount, oldTx.currency, oldSrc.currency)
+                when (oldTx.transactionType()) {
+                    TransactionType.INCOME -> addDelta(oldSrc.id, -oldConv)
+                    TransactionType.EXPENSE -> addDelta(oldSrc.id, +oldConv)
+                    TransactionType.TRANSFER -> {
+                        addDelta(oldSrc.id, +oldConv)
+                        accounts.firstOrNull { it.id == oldTx.toAccountId }?.let { dest ->
+                            addDelta(dest.id, -CurrencyHelper.convert(oldTx.amount, oldTx.currency, dest.currency))
+                        }
+                    }
+                }
+            }
+            val newSrc = accounts.firstOrNull { it.id == newTx.accountId }
+                ?: error("Cuenta no encontrada.")
+            val newConv = CurrencyHelper.convert(newTx.amount, newTx.currency, newSrc.currency)
+            when (newTx.transactionType()) {
+                TransactionType.INCOME -> addDelta(newSrc.id, +newConv)
+                TransactionType.EXPENSE -> addDelta(newSrc.id, -newConv)
+                TransactionType.TRANSFER -> {
+                    val dest = accounts.firstOrNull { it.id == newTx.toAccountId }
+                        ?: error("Cuenta destino no encontrada.")
+                    addDelta(newSrc.id, -newConv)
+                    addDelta(dest.id, +CurrencyHelper.convert(newTx.amount, newTx.currency, dest.currency))
+                }
+            }
+            deltas.forEach { (accId, delta) ->
+                if (kotlin.math.abs(delta) > 0.0001) {
+                    val acc = accounts.firstOrNull { it.id == accId } ?: return@forEach
+                    batch.update(
+                        userDoc(uid).collection("accounts").document(accId),
+                        mapOf(
+                            "currentBalance" to acc.currentBalance + delta,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                }
+            }
+            batch.commit().await()
+        }
+    }
+
+    override suspend fun deleteTransaction(
         userId: String,
         tx: FinancialTransaction,
         accounts: List<FinancialAccount>
@@ -436,11 +533,12 @@ class FinovaRepository(
         tx.frequency?.takeIf { it.isNotBlank() }?.let { map["frequency"] = it.take(20) }
         tx.loanId?.takeIf { it.isNotBlank() }?.let { map["loanId"] = it.take(128) }
         tx.goalId?.takeIf { it.isNotBlank() }?.let { map["goalId"] = it.take(128) }
+        tx.idempotencyKey?.takeIf { it.isNotBlank() }?.let { map["idempotencyKey"] = it.take(128) }
         return map
     }
 
     // --- BUDGETS ---
-    suspend fun saveBudget(userId: String, budget: BudgetItem, existingId: String? = null): Result<Unit> {
+    override suspend fun saveBudget(userId: String, budget: BudgetItem, existingId: String?): Result<Unit> {
         val path = "users/$userId/budgets"
         return executeWrite(OperationType.WRITE, path) {
             val uid = requireUserId(userId)
@@ -471,14 +569,14 @@ class FinovaRepository(
         }
     }
 
-    suspend fun deleteBudget(userId: String, budgetId: String): Result<Unit> =
+    override suspend fun deleteBudget(userId: String, budgetId: String): Result<Unit> =
         executeWrite(OperationType.DELETE, "users/$userId/budgets/$budgetId") {
             val uid = requireUserId(userId)
             userDoc(uid).collection("budgets").document(budgetId).delete().await()
         }
 
     // --- LOANS & ATOMIC LOAN PAYMENTS ---
-    suspend fun saveLoan(userId: String, loan: LoanItem): Result<Unit> {
+    override suspend fun saveLoan(userId: String, loan: LoanItem): Result<Unit> {
         val path = "users/$userId/loans"
         return executeWrite(OperationType.CREATE, path) {
             val uid = requireUserId(userId)
@@ -521,13 +619,13 @@ class FinovaRepository(
      * 3. Updates loan remaining balance, interestPaid, totalPaid, installments, next due date & status.
      * 4. Creates a SINGLE linked EXPENSE transaction tagged with loanId (no duplication).
      */
-    suspend fun registerLoanPaymentAtomic(
+    override suspend fun registerLoanPaymentAtomic(
         userId: String,
         loan: LoanItem,
         account: FinancialAccount,
         amount: Double,
         extraordinary: Boolean,
-        notes: String? = null
+        notes: String?
     ): Result<Unit> {
         val path = "users/$userId/loans/${loan.id}"
         return executeWrite(OperationType.WRITE, path) {
@@ -600,14 +698,14 @@ class FinovaRepository(
         }
     }
 
-    suspend fun deleteLoan(userId: String, loanId: String): Result<Unit> =
+    override suspend fun deleteLoan(userId: String, loanId: String): Result<Unit> =
         executeWrite(OperationType.DELETE, "users/$userId/loans/$loanId") {
             val uid = requireUserId(userId)
             userDoc(uid).collection("loans").document(loanId).delete().await()
         }
 
     // --- RECURRING PAYMENTS ---
-    suspend fun saveRecurring(userId: String, item: RecurringPayment): Result<Unit> =
+    override suspend fun saveRecurring(userId: String, item: RecurringPayment): Result<Unit> =
         executeWrite(OperationType.CREATE, "users/$userId/recurringPayments") {
             val uid = requireUserId(userId)
             val map = mutableMapOf<String, Any>(
@@ -620,14 +718,40 @@ class FinovaRepository(
                 "accountId" to item.accountId.take(128),
                 "status" to item.status,
                 "reminderDaysBefore" to item.reminderDaysBefore.coerceIn(0L, 60L),
+                "active" to item.active,
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
             )
             item.notes?.takeIf { it.isNotBlank() }?.let { map["notes"] = it.take(500) }
+            item.startDateMillis?.takeIf { it > 0L }?.let { map["startDateMillis"] = it }
+            item.endDateMillis?.takeIf { it > 0L }?.let { map["endDateMillis"] = it }
             userDoc(uid).collection("recurringPayments").document().set(map).await()
         }
 
-    suspend fun payRecurringAtomic(
+    override suspend fun updateRecurring(userId: String, item: RecurringPayment): Result<Unit> =
+        executeWrite(OperationType.UPDATE, "users/$userId/recurringPayments/${item.id}") {
+            val uid = requireUserId(userId)
+            require(item.id.isNotBlank()) { "Pago recurrente inválido." }
+            val map = mutableMapOf<String, Any>(
+                "name" to item.name.trim().take(100),
+                "category" to item.category.trim().take(60),
+                "amount" to item.amount,
+                "currency" to item.currency.uppercase().take(5),
+                "dueDateMillis" to item.dueDateMillis,
+                "frequency" to item.frequency,
+                "accountId" to item.accountId.take(128),
+                "status" to item.status,
+                "reminderDaysBefore" to item.reminderDaysBefore.coerceIn(0L, 60L),
+                "active" to item.active,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            item.notes?.takeIf { it.isNotBlank() }?.let { map["notes"] = it.take(500) }
+            item.startDateMillis?.takeIf { it > 0L }?.let { map["startDateMillis"] = it }
+            item.endDateMillis?.takeIf { it > 0L }?.let { map["endDateMillis"] = it }
+            userDoc(uid).collection("recurringPayments").document(item.id).update(map).await()
+        }
+
+    override suspend fun payRecurringAtomic(
         userId: String,
         item: RecurringPayment,
         account: FinancialAccount
@@ -663,14 +787,14 @@ class FinovaRepository(
         batch.commit().await()
     }
 
-    suspend fun deleteRecurring(userId: String, id: String): Result<Unit> =
+    override suspend fun deleteRecurring(userId: String, id: String): Result<Unit> =
         executeWrite(OperationType.DELETE, "users/$userId/recurringPayments/$id") {
             val uid = requireUserId(userId)
             userDoc(uid).collection("recurringPayments").document(id).delete().await()
         }
 
     // --- SUBSCRIPTIONS ---
-    suspend fun saveSubscription(userId: String, sub: SubscriptionItem): Result<Unit> =
+    override suspend fun saveSubscription(userId: String, sub: SubscriptionItem): Result<Unit> =
         executeWrite(OperationType.CREATE, "users/$userId/subscriptions") {
             val uid = requireUserId(userId)
             userDoc(uid).collection("subscriptions").document().set(
@@ -692,7 +816,7 @@ class FinovaRepository(
             ).await()
         }
 
-    suspend fun updateSubscriptionStatus(userId: String, subId: String, status: SubscriptionStatus): Result<Unit> =
+    override suspend fun updateSubscriptionStatus(userId: String, subId: String, status: SubscriptionStatus): Result<Unit> =
         executeWrite(OperationType.UPDATE, "users/$userId/subscriptions/$subId") {
             val uid = requireUserId(userId)
             userDoc(uid).collection("subscriptions").document(subId).update(
@@ -700,14 +824,14 @@ class FinovaRepository(
             ).await()
         }
 
-    suspend fun deleteSubscription(userId: String, subId: String): Result<Unit> =
+    override suspend fun deleteSubscription(userId: String, subId: String): Result<Unit> =
         executeWrite(OperationType.DELETE, "users/$userId/subscriptions/$subId") {
             val uid = requireUserId(userId)
             userDoc(uid).collection("subscriptions").document(subId).delete().await()
         }
 
     // --- SAVINGS GOALS ---
-    suspend fun saveGoal(userId: String, goal: SavingsGoal): Result<Unit> =
+    override suspend fun saveGoal(userId: String, goal: SavingsGoal): Result<Unit> =
         executeWrite(OperationType.CREATE, "users/$userId/goals") {
             val uid = requireUserId(userId)
             val map = mutableMapOf<String, Any>(
@@ -726,7 +850,7 @@ class FinovaRepository(
             userDoc(uid).collection("goals").document().set(map).await()
         }
 
-    suspend fun contributeToGoalAtomic(
+    override suspend fun contributeToGoalAtomic(
         userId: String,
         goal: SavingsGoal,
         account: FinancialAccount?,
@@ -763,14 +887,14 @@ class FinovaRepository(
         batch.commit().await()
     }
 
-    suspend fun deleteGoal(userId: String, goalId: String): Result<Unit> =
+    override suspend fun deleteGoal(userId: String, goalId: String): Result<Unit> =
         executeWrite(OperationType.DELETE, "users/$userId/goals/$goalId") {
             val uid = requireUserId(userId)
             userDoc(uid).collection("goals").document(goalId).delete().await()
         }
 
     // --- CUSTOM CATEGORIES ---
-    suspend fun addCustomCategory(userId: String, cat: CustomCategory): Result<Unit> =
+    override suspend fun addCustomCategory(userId: String, cat: CustomCategory): Result<Unit> =
         executeWrite(OperationType.CREATE, "users/$userId/customCategories") {
             val uid = requireUserId(userId)
             userDoc(uid).collection("customCategories").document().set(
@@ -784,8 +908,35 @@ class FinovaRepository(
             ).await()
         }
 
+    // --- FINOVA AI CONVERSATION HISTORY ---
+    override suspend fun saveAiMessage(userId: String, message: AiMessageRecord): Result<Unit> =
+        executeWrite(OperationType.CREATE, "users/$userId/aiMessages") {
+            val uid = requireUserId(userId)
+            val safeId = message.id.replace(Regex("[^a-zA-Z0-9_\\-]"), "").take(100)
+                .ifBlank { java.util.UUID.randomUUID().toString() }
+            userDoc(uid).collection("aiMessages").document(safeId).set(
+                mapOf(
+                    "role" to if (message.role == "user") "user" else "assistant",
+                    "text" to message.text.trim().ifBlank { "…" }.take(8000),
+                    "toolsUsed" to message.toolsUsed.take(16).map { it.take(60) },
+                    "contentKind" to message.contentKind.take(24).ifBlank { "INFO" },
+                    "createdAtMillis" to message.createdAtMillis.coerceAtLeast(1L),
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+        }
+
+    override suspend fun clearAiMessages(userId: String): Result<Unit> =
+        executeWrite(OperationType.DELETE, "users/$userId/aiMessages") {
+            val uid = requireUserId(userId)
+            val docs = userDoc(uid).collection("aiMessages").get().await().documents
+            val batch = db.batch()
+            docs.forEach { batch.delete(it.reference) }
+            if (docs.isNotEmpty()) batch.commit().await()
+        }
+
     // --- USER-TRIGGERED DEMO DATA SEED (Dominican Republic DOP/USD realistic portfolio) ---
-    suspend fun loadSamplePortfolio(userId: String): Result<Unit> =
+    override suspend fun loadSamplePortfolio(userId: String): Result<Unit> =
         executeWrite(OperationType.WRITE, "users/$userId") {
             val uid = requireUserId(userId)
             val batch = db.batch()

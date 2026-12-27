@@ -9,11 +9,11 @@ data class FinovaStrings(
 ) {
     fun t(es: String, en: String): String = if (isEnglish) en else es
 
-    val navDashboard get() = t("Resumen", "Home")
+    val navDashboard get() = t("Inicio", "Home")
     val navTransactions get() = t("Movimientos", "Activity")
     val navAccounts get() = t("Cuentas", "Accounts")
-    val navPlan get() = t("Plan", "Plan")
-    val navAi get() = t("IA", "AI")
+    val navStats get() = t("Estadísticas", "Stats")
+    val navProfile get() = t("Perfil", "Profile")
 
     val netWorth get() = t("Patrimonio Neto", "Net Worth")
     val availableCash get() = t("Disponible", "Available")
@@ -37,6 +37,7 @@ data class FinovaStrings(
     val quickPayDebt get() = t("Pagar deuda", "Pay debt")
 
     val signInGoogle get() = t("Continuar con Google", "Continue with Google")
+    val continueWithoutAccount get() = t("Continuar sin cuenta", "Continue without account")
     val authTagline get() = t("Control total de tu dinero, deudas e inteligencia financiera en tiempo real.", "Total control of your money, debt payoff, and intelligent insights in real time.")
     val save get() = t("Guardar", "Save")
     val cancel get() = t("Cancelar", "Cancel")
